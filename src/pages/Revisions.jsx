@@ -12,6 +12,7 @@ import { labelPages, souratesDesPages } from '../lib/mapping'
 import { corpusEnPages } from '../lib/chunks'
 import CarteCoran from '../components/CarteCoran'
 import ParametrageRevision from '../components/ParametrageRevision'
+import { planifierRappels } from '../lib/rappels'
 import { BadgePartiel } from '../components/CalendrierPlanning'
 import { SectionTag, SectionTitle, SectionSub, Chargement, MessageErreur } from '../components/ui'
 
@@ -105,6 +106,7 @@ function Revisions() {
   async function sauvegarderParametres(params) {
     try {
       await enregistrerUtilisateur(params)
+      planifierRappels(params) // les rappels suivent la nouvelle fréquence
       await chargerTout()
     } catch (e) {
       setErreur(`Échec de l'enregistrement : ${e.message}`)

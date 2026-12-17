@@ -33,7 +33,10 @@ récite avec un minuteur et suis ta régularité.
   Tu peux aussi prendre de l'avance sur la session suivante.
 - **Statistiques** : série de jours consécutifs, temps total, activité sur 12 mois, état des révisions, qualité sur 30 jours.
 - **Compte personnel** : connexion par e-mail. Chaque compte ne voit que ses propres données.
-- **Mobile** : utilisable sur téléphone.
+  L'onglet Compte permet de réinitialiser ses données ou de supprimer son compte.
+- **Appli iPhone** : la même appli emballée avec Capacitor, avec rappels de révision par notification.
+  Voir [`docs/ios.md`](./docs/ios.md).
+- **Mobile** : utilisable sur téléphone, et installable depuis Safari (« Ajouter à l'écran d'accueil »).
 
 ## Captures
 
@@ -78,8 +81,10 @@ Les tables `utilisateur`, `corpus` et `revisions` doivent exister. Ensuite, dans
 2. Si tu avais des données créées avant la connexion : crée ton compte dans l'app, puis exécute
    `supabase/migrations/002_rattacher_donnees.sql` en y mettant ton e-mail.
    Exécute ensuite `003_mapping_warsh_qul.sql` pour compléter les pages cochées avant le passage au mapping Warsh.
-3. Dans Authentication → URL Configuration, mets l'adresse de ton app en *Site URL* et dans
-   *Redirect URLs* (liens de confirmation et de mot de passe oublié).
+3. Exécute `004_suppression_compte.sql` : permet à chacun de supprimer son compte depuis l'app.
+4. Dans Authentication → URL Configuration, mets l'adresse de ton app en *Site URL* et dans
+   *Redirect URLs* (liens de confirmation et de mot de passe oublié). Pour l'appli iPhone,
+   ajoute aussi `com.demrora.qurantracker://auth` dans *Redirect URLs*.
 
 ### Commandes
 
@@ -88,6 +93,8 @@ Les tables `utilisateur`, `corpus` et `revisions` doivent exister. Ensuite, dans
 | `npm run dev` | serveur de développement |
 | `npm run build` | build de production dans `dist/` |
 | `npm run lint` | vérification ESLint |
+| `npm run ios` | build, copie dans le projet iOS et ouverture d'Xcode (Mac, Node 24+) |
+| `npm run ios:sync` | build et copie dans le projet iOS, sans ouvrir Xcode |
 | `node scripts/import-qul.mjs qul.json kfgqpc.json` | régénère le mapping Warsh |
 
 ## Données coraniques
@@ -122,15 +129,18 @@ src/
     chunks.js       découpage du corpus en blocs de révision et libellés
     planning.js     planning 30 jours
     revision.js     répétition espacée, durées, chevauchement
-    auth.js         connexion, inscription, mot de passe oublié
+    auth.js         connexion, inscription, mot de passe oublié, suppression du compte
+    rappels.js      rappels de révision (notifications locales iOS)
     db.js           toutes les requêtes Supabase
     dates.js        dates locales
   components/     Carte du Coran, calendrier, paramétrage des révisions, UI partagée
-  pages/          Connexion, Paramétrage, Révisions, Statistiques
+  pages/          Connexion, Paramétrage, Révisions, Statistiques, Compte
   data/           mapping Warsh (QUL + KFGQPC) et noms des sourates
 scripts/          import des données QUL
-supabase/         migrations SQL (RLS, rattachement des données)
-docs/captures/    captures d'écran du README
+supabase/         migrations SQL (RLS, rattachement des données, suppression du compte)
+ios/              projet Xcode de l'appli iPhone (Capacitor)
+public/           icônes et politique de confidentialité
+docs/             guide iOS et captures d'écran du README
 ```
 
 ## Sécurité
