@@ -21,9 +21,11 @@ récite avec un minuteur et suis ta régularité.
 
 - **Corpus mémorisé** : coche ce que tu connais par page, sourate, hizb ou quart. Les pages
   partagées entre deux sourates sont gérées et les unités partielles sont colorées selon leur avancement.
+  Les pourcentages sont calculés à la ligne : sur une page partagée, chaque sourate compte pour sa part.
 - **Carte du Coran** : un anneau des 60 hizbs montre d'un coup d'œil ce qui est mémorisé, avec le pourcentage global.
 - **Planning 30 jours** : selon ta fréquence (tous les jours, 2 ou 1 fois par semaine, jours au choix) et la durée
   de tes sessions, l'app découpe ton corpus en blocs dans l'ordre du Coran et les répartit en cycles.
+  La durée de chaque bloc est estimée à la ligne (6 s par ligne, 1 min 30 par page pleine).
   Si le temps ne suffit pas pour tout réviser une fois, elle te le dit.
 - **Session de révision** : le bloc à réciter, ses sourates et ses pages, les pages de chevauchement avant/après,
   un minuteur, puis ton ressenti (fluide, hésitant, erreurs, bloqué).
@@ -97,7 +99,7 @@ Il est généré à partir de deux sources issues du Complexe du Roi Fahd (KFGQP
 | Source | Apporte |
 |---|---|
 | [QUL de Tarteel](https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah) — Quran Script (Warsh), JSON | les 6 214 versets et les marques ۞ des huitièmes de hizb |
-| [KFGQPC Warsh v10](https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/warsh/data/warshData_v10.json), JSON | la page et le juz de chaque verset |
+| [KFGQPC Warsh v10](https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/warsh/data/warshData_v10.json), JSON | la page, les lignes (15 par page) et le juz de chaque verset |
 
 ```bash
 node scripts/import-qul.mjs qpc-warsh-script-ayah.json warshData_v10.json

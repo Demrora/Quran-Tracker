@@ -8,7 +8,7 @@
 //     → les 6 214 versets Warsh et les marques de division ۞ (huitièmes de hizb, thumun)
 //  2. KFGQPC Warsh v10 (JSON public) :
 //     https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/warsh/data/warshData_v10.json
-//     → la page (mushaf de Médine Warsh, 604 pages) et le juz de chaque verset
+//     → la page (mushaf de Médine Warsh, 604 pages, 15 lignes), les lignes et le juz de chaque verset
 //
 // Usage : node scripts/import-qul.mjs <qpc-warsh-script-ayah.json> <warshData_v10.json>
 //
@@ -19,7 +19,9 @@
 //    sur un début de sourate du juz, en choisissant ceux qui équilibrent le mieux la
 //    longueur des huitièmes (programmation dynamique). Ces divisions sont listées à la fin.
 //  - quart = 2 huitièmes, hizb = 8 huitièmes ;
-//  - une page appartient au hizb (et au quart) qui a commencé au plus tard sur cette page.
+//  - une page appartient au hizb (et au quart) qui a commencé au plus tard sur cette page ;
+//  - `lignes` = nombre de lignes de versets d'une sourate sur une page (hors titre et basmala),
+//    pour pondérer les pages partagées entre deux sourates et estimer les durées.
 // ─────────────────────────────────────────────────────────────────────────────
 import fs from 'node:fs'
 import path from 'node:path'
@@ -40,8 +42,12 @@ const texte = new Map(Object.values(qul).map(v => [`${v.surah}:${v.ayah}`, v.tex
 const kfgqpc = JSON.parse(fs.readFileSync(fichierKfgqpc, 'utf8'))
 
 // Versets dans l'ordre, avec page (première page si le verset est à cheval) et juz
+const LIGNES_PAR_PAGE = 15
 const versets = kfgqpc
-  .map(v => ({ s: v.sura_no, a: v.aya_no, juz: v.jozz, page: parseInt(String(v.page).split('-')[0], 10), id: v.id }))
+  .map(v => {
+    const [page, pageFin = page] = String(v.page).split('-').map(n => parseInt(n, 10))
+    return { s: v.sura_no, a: v.aya_no, juz: v.jozz, page, pageFin, ligneDebut: v.line_start, ligneFin: v.line_end, id: v.id }
+  })
   .sort((x, y) => x.id - y.id)
 
 // ── Contrôles de cohérence entre les deux sources ──
@@ -52,6 +58,10 @@ if (new Set(versets.map(v => v.s)).size !== 114) erreurs.push('114 sourates atte
 if (new Set(versets.map(v => v.juz)).size !== 30) erreurs.push('30 juz attendus')
 const pages = [...new Set(versets.map(v => v.page))].sort((a, b) => a - b)
 if (pages.some((p, i) => p !== i + 1)) erreurs.push('pages non contiguës depuis 1')
+for (const v of versets) {
+  const okLignes = v.ligneDebut >= 1 && v.ligneFin <= LIGNES_PAR_PAGE && (v.pageFin > v.page || v.ligneDebut <= v.ligneFin)
+  if (!okLignes || v.pageFin - v.page > 1) { erreurs.push(`lignes invalides en ${v.s}:${v.a}`); break }
+}
 for (let i = 1; i < versets.length; i++) if (versets[i].page < versets[i - 1].page) { erreurs.push(`page décroissante en ${versets[i].s}:${versets[i].a}`); break }
 if (erreurs.length) { console.error('Sources incohérentes :\n - ' + erreurs.join('\n - ')); process.exit(1) }
 
@@ -127,6 +137,30 @@ for (const v of versets) {
   if (!m.has(v.s)) m.set(v.s, [])
   m.get(v.s).push(v.a)
 }
+// Lignes occupées par chaque sourate sur chaque page (un verset à cheval compte sur ses deux pages)
+const lignesDe = new Map()
+const marquer = (p, s, debut, fin) => {
+  const cle = `${p}:${s}`
+  if (!lignesDe.has(cle)) lignesDe.set(cle, new Set())
+  for (let l = debut; l <= fin; l++) lignesDe.get(cle).add(l)
+}
+for (const v of versets) {
+  if (v.pageFin === v.page) marquer(v.page, v.s, v.ligneDebut, v.ligneFin)
+  else { marquer(v.page, v.s, v.ligneDebut, LIGNES_PAR_PAGE); marquer(v.pageFin, v.s, 1, v.ligneFin) }
+}
+const proprio = new Map()
+for (const [cle, ls] of lignesDe) {
+  const p = cle.split(':')[0]
+  for (const l of ls) {
+    if (proprio.has(`${p}:${l}`)) { console.error(`ligne ${l} de la page ${p} partagée entre deux sourates`); process.exit(1) }
+    proprio.set(`${p}:${l}`, cle)
+  }
+}
+for (const cle of lignesDe.keys()) {
+  const [p, s] = cle.split(':').map(Number)
+  if (!parPage.get(p)?.has(s)) { console.error(`sourate ${s} sur la page ${p} sans verset qui y commence`); process.exit(1) }
+}
+
 const mapping = []
 for (const p of pages) {
   const quartGlobal = quartDePage(p)
@@ -135,6 +169,7 @@ for (const p of pages) {
       version: 'warsh', page: p, sourate_num: s, sourate_nom: noms[s] ?? `Sourate ${s}`,
       hizb: Math.ceil(quartGlobal / 4), quart: ((quartGlobal - 1) % 4) + 1, quart_global: quartGlobal,
       premier_verset: Math.min(...ayats), dernier_verset: Math.max(...ayats),
+      lignes: lignesDe.get(`${p}:${s}`).size,
     })
   }
 }

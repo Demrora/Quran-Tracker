@@ -291,7 +291,7 @@ export default function Statistiques() {
     // sessions = distinct days with activity
     const totalSessions = revisedDates.size;
 
-    // temps total : durée réelle de chaque bloc (pages × 1,5 min) × nombre de passages
+    // temps total : durée réelle de chaque bloc (calculée à la ligne) × nombre de passages
     const totalMinutes = revisions.reduce((s, r) => s + (r.nb_revisions || 0) * tempsRevision(r, unite), 0);
     const unitesRevisees = revisions.filter((r) => r.nb_revisions > 0).length;
 

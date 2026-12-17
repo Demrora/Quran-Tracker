@@ -41,6 +41,7 @@
 - [x] Carte SVG 60 hizbs colorée selon mémorisation
 - [x] Pourcentage global affiché dans l'anneau
 - [x] Données de référence Warsh issues de QUL (Tarteel) + KFGQPC : 604 pages, versets par page, 480 huitièmes reconstruits → 240 quarts, 60 hizbs
+- [x] Lignes par page × sourate (KFGQPC Warsh) : pourcentages et durées calculés à la ligne
 - [ ] Afficher les versets de début/fin de chaque bloc (données déjà dans le mapping)
 - [ ] Vérifier sur un mushaf papier les 18 débuts de quart déduits (liste affichée par `scripts/import-qul.mjs`)
 
