@@ -1,0 +1,14 @@
+{
+  "appId": "com.demrora.qurantracker",
+  "appName": "Quran Tracker",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#071a0e"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#2d8a4e"
+    }
+  }
+}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { App as AppNative } from '@capacitor/app'
 import { supabase } from '../lib/supabase'
-import { AuthContext } from '../lib/auth'
+import { AuthContext, ouvrirLienAuth } from '../lib/auth'
+import { estNatif } from '../lib/plateforme'
 
 // Fournit { session, user, chargement, recuperation, finRecuperation } à toute l'app
 export function AuthProvider({ children }) {
@@ -20,6 +22,20 @@ export function AuthProvider({ children }) {
       if (evenement === 'SIGNED_OUT') setRecuperation(false)
     })
     return () => subscription.unsubscribe()
+  }, [])
+
+  // Appli iOS : les liens des e-mails (confirmation, mot de passe oublié) rouvrent l'appli
+  useEffect(() => {
+    if (!estNatif) return
+    const ecouteur = AppNative.addListener('appUrlOpen', async ({ url }) => {
+      try {
+        const type = await ouvrirLienAuth(url)
+        if (type === 'recovery') setRecuperation(true)
+      } catch (e) {
+        alert(`Lien invalide ou expiré : ${e.message}`)
+      }
+    })
+    return () => { ecouteur.then(e => e.remove()) }
   }, [])
 
   const valeur = {

@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Link, useLocation } from 'react-router-dom'
-import { toutSupprimer } from './lib/db'
-import { useAuth, deconnexion } from './lib/auth'
+import { chargerUtilisateur } from './lib/db'
+import { useAuth } from './lib/auth'
+import { planifierRappels } from './lib/rappels'
 import Connexion from './pages/Connexion'
 import { Chargement } from './components/ui'
 
@@ -9,35 +10,27 @@ import { Chargement } from './components/ui'
 const Parametrage = lazy(() => import('./pages/Parametrage'))
 const Revisions = lazy(() => import('./pages/Revisions'))
 const Statistiques = lazy(() => import('./pages/Statistiques'))
+const Compte = lazy(() => import('./pages/Compte'))
 
 const LIENS = [
   { path: '/', label: 'Paramétrage' },
   { path: '/revisions', label: 'Révisions' },
   { path: '/statistiques', label: 'Statistiques' },
+  { path: '/compte', label: 'Compte' },
 ]
-
-async function resetTotal() {
-  const saisie = prompt('Cette action efface définitivement TON corpus, TES révisions et TES paramètres.\nTape RESET pour confirmer.')
-  if (saisie !== 'RESET') return
-  try {
-    await toutSupprimer()
-    window.location.reload()
-  } catch (e) {
-    alert(`Échec de la réinitialisation : ${e.message}`)
-  }
-}
-
-async function seDeconnecter() {
-  try {
-    await deconnexion()
-  } catch (e) {
-    alert(`Échec de la déconnexion : ${e.message}`)
-  }
-}
 
 function App() {
   const location = useLocation()
   const { session, user, chargement, recuperation } = useAuth()
+  const userId = user?.id
+
+  // Appli iOS : à chaque ouverture, les rappels sont reprogrammés sur les 30 jours suivants
+  useEffect(() => {
+    if (!userId) return
+    (async () => {
+      try { await planifierRappels(await chargerUtilisateur()) } catch { /* hors ligne : on garde les rappels existants */ }
+    })()
+  }, [userId])
 
   if (chargement) return <Chargement />
   if (!session || recuperation) return <Connexion />
@@ -77,32 +70,16 @@ function App() {
           })}
         </div>
 
-        <span className="nav-email" title={user.email} style={{
-          fontSize: '11px', color: 'var(--text-dim)', maxWidth: '140px',
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginLeft: '8px'
-        }}>{user.email}</span>
-        <button type="button" onClick={seDeconnecter} className="bouton-nav">Sortir</button>
-
-        <button type="button" onClick={resetTotal} title="Effacer toutes mes données" className="bouton-reset" style={{
-          padding: '6px 12px',
-          background: 'rgba(183,28,28,0.15)',
-          border: '1px solid rgba(183,28,28,0.25)',
-          borderRadius: '8px', fontSize: '11px',
-          fontWeight: 600, color: '#ef9a9a',
-          cursor: 'pointer', letterSpacing: '0.5px',
-          textTransform: 'uppercase'
-        }}>
-          Reset
-        </button>
       </nav>
 
-      <main style={{ maxWidth: '860px', margin: '0 auto', padding: '0 16px 80px', position: 'relative', zIndex: 1 }}>
+      <main style={{ maxWidth: '860px', margin: '0 auto', paddingLeft: '16px', paddingRight: '16px', position: 'relative', zIndex: 1 }}>
         {/* key : les pages repartent de zéro si un autre compte se connecte */}
         <Suspense key={user.id} fallback={<Chargement />}>
           <Routes>
             <Route path="/" element={<Parametrage />} />
             <Route path="/revisions" element={<Revisions />} />
             <Route path="/statistiques" element={<Statistiques />} />
+            <Route path="/compte" element={<Compte />} />
           </Routes>
         </Suspense>
       </main>

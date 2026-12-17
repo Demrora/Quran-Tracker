@@ -194,6 +194,21 @@ CREATE TABLE user_stats (
 
 ---
 
+## Appli iPhone 📱
+> Le même code React emballé avec Capacitor 9 (détail dans `docs/ios.md`)
+
+- [x] Projet Xcode (Swift Package Manager), icône, écran de lancement, encoche et barre d'accueil
+- [x] Rappels de révision par notification locale, les jours de session
+- [x] Liens d'e-mail (confirmation, mot de passe oublié) qui rouvrent l'appli
+- [x] Onglet Compte : déconnexion, réinitialisation, suppression du compte (exigée par Apple)
+- [x] Politique de confidentialité (`public/confidentialite.html`)
+- [ ] Premier lancement sur iPhone depuis Xcode
+- [ ] Compte Apple Developer, fiche App Store Connect, TestFlight
+- [ ] Mode hors ligne (lecture et file d'attente des révisions sans réseau)
+- [ ] Polices embarquées dans l'appli (aujourd'hui chargées depuis Google Fonts)
+
+---
+
 ## V6 — Store & Polish ✨
 > **Objectif** : Monétisation cosmétique + finitions
 > **Délai estimé** : 3 semaines après V5
@@ -202,7 +217,7 @@ CREATE TABLE user_stats (
 > Principe : on ne vend jamais les fonctionnalités core ni le contenu coranique
 
 - [ ] Page Store avec aperçu des packs
-- [ ] Intégration paiement (Stripe)
+- [ ] Intégration paiement (Stripe sur le web ; dans l'appli iPhone, Apple impose l'achat intégré pour les contenus numériques)
 - [ ] 🎨 Thèmes visuels premium (couleurs, motifs géométriques islamiques)
 - [ ] 🌙 Pack Ramadan — thème saisonnier exclusif
 - [ ] ✍️ Polices arabes alternatives

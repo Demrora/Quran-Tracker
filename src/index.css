@@ -88,7 +88,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 
 /* ── Grilles responsives ── */
 
-.nav { display: flex; align-items: center; gap: 8px; padding: 0 24px; height: 60px; }
+/* iPhone : on respecte l'encoche, la Dynamic Island et la barre d'accueil (viewport-fit=cover) */
+.nav {
+  display: flex; align-items: center; gap: 8px;
+  padding: env(safe-area-inset-top) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+  height: calc(60px + env(safe-area-inset-top));
+}
+main { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 .nav-liens { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .nav-liens a { flex: none; }
 .grille-unites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 32px; }
@@ -97,12 +103,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .grille-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 
 @media (max-width: 640px) {
-  .nav { padding: 0 10px; gap: 4px; }
+  .nav { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); gap: 4px; }
   .nav-sous-titre { display: none; }
   .nav > div:first-child { margin-right: 4px !important; }
   .nav-liens { flex: 1; }
   .nav-liens a { padding: 7px 6px !important; font-size: 12px !important; }
-  .bouton-reset { padding: 5px 7px !important; font-size: 10px !important; }
   .grille-unites { grid-template-columns: repeat(2, 1fr); }
   .grille-hizbs { grid-template-columns: repeat(4, 1fr); }
   .grille-3 { grid-template-columns: 1fr; }
@@ -112,7 +117,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 
 /* ── Connexion ── */
 
-.connexion { max-width: 420px; margin: 8vh auto 0; padding: 0 16px; position: relative; z-index: 1; }
+.connexion { max-width: 420px; margin: calc(8vh + env(safe-area-inset-top)) auto 0; padding: 0 16px env(safe-area-inset-bottom); position: relative; z-index: 1; }
 .connexion-logo { text-align: center; margin-bottom: 24px; }
 .champ { display: block; margin-bottom: 16px; }
 .champ span { display: block; font-size: 13px; font-weight: 600; color: var(--text-mid); margin-bottom: 6px; }
@@ -134,12 +139,34 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   margin: 16px 0; padding: 14px 16px; border-radius: 12px; font-size: 13px; line-height: 1.5;
   background: rgba(45,138,78,0.15); border: 1px solid rgba(61,184,106,0.3); color: #a8f0c0;
 }
-.bouton-nav {
-  padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
-  text-transform: uppercase; cursor: pointer;
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--text-dim);
+/* ── Compte ── */
+
+.texte-compte { font-size: 13px; line-height: 1.5; color: var(--text-dim); margin: 8px 0 12px; }
+.ligne-reglage {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 48px; font-size: 14px; color: var(--text); border-bottom: 1px solid rgba(255,255,255,0.06);
 }
-@media (max-width: 640px) {
-  .bouton-nav { padding: 5px 7px; font-size: 10px; }
-  .nav-email { display: none; }
+.interrupteur {
+  appearance: none; width: 51px; height: 31px; border-radius: 31px; flex: none; cursor: pointer;
+  background: rgba(255,255,255,0.15); position: relative; transition: background 0.2s;
 }
+.interrupteur::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; transition: transform 0.2s;
+}
+.interrupteur:checked { background: #2d8a4e; }
+.interrupteur:checked::after { transform: translateX(20px); }
+.champ-heure {
+  font: inherit; font-size: 16px; padding: 6px 10px; border-radius: 10px; color: var(--text);
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+}
+.bouton-compte {
+  width: 100%; min-height: 46px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: var(--text);
+}
+.bouton-compte.danger { background: rgba(183,28,28,0.15); border-color: rgba(183,28,28,0.3); color: #ef9a9a; }
+.bouton-compte:disabled { opacity: 0.6; cursor: default; }
+
+/* Pas de zoom automatique de Safari sur les champs, pas de surlignage gris au toucher */
+input, select, textarea { font-size: max(16px, 1em); }
+* { -webkit-tap-highlight-color: transparent; }
