@@ -1,135 +1,86 @@
-import { useState } from 'react'
-import { getEntreesDeHizb, calculerPourcentage } from '../mapping'
+import { useMemo, useState } from 'react'
+import { getEntrees, getHizbs, calculerPourcentage, cleEntree, NB_PAGES } from '../lib/mapping'
 
-function arcPath(cx, cy, r, startAngle, endAngle) {
-  const toRad = (deg) => (deg * Math.PI) / 180
-  const x1 = cx + r * Math.cos(toRad(startAngle))
-  const y1 = cy + r * Math.sin(toRad(startAngle))
-  const x2 = cx + r * Math.cos(toRad(endAngle))
-  const y2 = cy + r * Math.sin(toRad(endAngle))
-  const largeArc = endAngle - startAngle > 180 ? 1 : 0
-  return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`
+const CX = 150, CY = 150, R_EXT = 130, R_INT = 85
+const ECART = 1.5
+const ANGLE = 360 / 60
+
+function arcPath(r, debut, fin) {
+  const rad = deg => (deg * Math.PI) / 180
+  const x1 = CX + r * Math.cos(rad(debut)), y1 = CY + r * Math.sin(rad(debut))
+  const x2 = CX + r * Math.cos(rad(fin)), y2 = CY + r * Math.sin(rad(fin))
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${fin - debut > 180 ? 1 : 0} 1 ${x2} ${y2}`
 }
 
 function couleurArc(pct) {
-  if (pct === 0)  return 'rgba(255,255,255,0.06)'
-  if (pct < 34)  return 'rgba(26,92,46,0.4)'
-  if (pct < 67)  return 'rgba(45,138,78,0.6)'
+  if (pct === 0) return 'rgba(255,255,255,0.06)'
+  if (pct < 34) return 'rgba(26,92,46,0.4)'
+  if (pct < 67) return 'rgba(45,138,78,0.6)'
   if (pct < 100) return 'rgba(61,184,106,0.75)'
   return '#3db86a'
 }
 
+const LEGENDE = [
+  { color: 'rgba(255,255,255,0.06)', label: 'Non mémorisé' },
+  { color: 'rgba(45,138,78,0.6)', label: 'Partiel' },
+  { color: '#3db86a', label: 'Mémorisé' },
+]
+
+const texte = { fontFamily: 'Plus Jakarta Sans, sans-serif', textAnchor: 'middle' }
+
+// corpus = [{ page, sourate_num }]
 export default function CarteCoran({ corpus, version = 'warsh' }) {
-  const [hizbSurvole, setHizbSurvole] = useState(null)
+  const [survole, setSurvole] = useState(null)
 
-  const cx = 150
-  const cy = 150
-  const rOuter = 130
-  const rInner = 85
-  const total = 60
-  const gap = 1.5
-  const sliceAngle = 360 / total
-
-  const pctGlobal = corpus.length > 0
-    ? Math.round((new Set(corpus.map(c => c.page)).size / 604) * 100)
-    : 0
-
-  const pctSurvole = hizbSurvole
-    ? calculerPourcentage(getEntreesDeHizb(hizbSurvole, version), corpus)
-    : null
+  // Recalculé uniquement quand le corpus change (pas à chaque survol)
+  const { pctHizbs, pctGlobal } = useMemo(() => {
+    const set = new Set(corpus.map(c => cleEntree(c.page, c.sourate_num)))
+    return {
+      pctHizbs: getHizbs().map(h => calculerPourcentage(getEntrees('hizb', h, version), set)),
+      pctGlobal: Math.round((new Set(corpus.map(c => c.page)).size / NB_PAGES) * 100),
+    }
+  }, [corpus, version])
 
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      padding: '24px',
-      marginBottom: '24px',
-      background: 'rgba(255,255,255,0.03)',
-      border: '1px solid rgba(201,168,76,0.18)',
-      borderRadius: '20px',
-      backdropFilter: 'blur(16px)'
-    }}>
-      <div style={{
-        fontSize: '10px', fontWeight: 700, letterSpacing: '3px',
-        textTransform: 'uppercase', color: 'var(--gold)',
-        marginBottom: '16px', alignSelf: 'flex-start'
-      }}>
-        Carte du Coran
-      </div>
+    <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px', marginBottom: '24px' }}>
+      <div className="section-tag" style={{ marginBottom: '16px', alignSelf: 'flex-start' }}>Carte du Coran</div>
 
-      <svg width="300" height="300" viewBox="0 0 300 300">
-        {Array.from({ length: total }, (_, i) => {
-          const hizbNum = i + 1
-          const startAngle = i * sliceAngle - 90 + gap / 2
-          const endAngle = (i + 1) * sliceAngle - 90 - gap / 2
-          const entrees = getEntreesDeHizb(hizbNum, version)
-          const pct = calculerPourcentage(entrees, corpus)
-          const survole = hizbSurvole === hizbNum
-          const strokeWidth = survole ? (rOuter - rInner + 6) : (rOuter - rInner)
-          const rayon = survole ? rOuter + 4 : rOuter
-
+      <svg width="300" height="300" viewBox="0 0 300 300" role="img"
+        aria-label={`Carte des 60 hizbs : ${pctGlobal} % mémorisé`} style={{ maxWidth: '100%', height: 'auto' }}>
+        {pctHizbs.map((pct, i) => {
+          const hizb = i + 1
+          const actif = survole === hizb
           return (
-            <g
-              key={hizbNum}
-              onMouseEnter={() => setHizbSurvole(hizbNum)}
-              onMouseLeave={() => setHizbSurvole(null)}
-              style={{ cursor: 'pointer' }}
-            >
-              <path
-                d={arcPath(cx, cy, rayon, startAngle, endAngle)}
-                fill="none"
-                stroke={couleurArc(pct)}
-                strokeWidth={strokeWidth}
-                strokeLinecap="butt"
-                style={{ transition: 'all 0.2s' }}
-              />
-            </g>
+            <path key={hizb}
+              d={arcPath(actif ? R_EXT + 4 : R_EXT, i * ANGLE - 90 + ECART / 2, (i + 1) * ANGLE - 90 - ECART / 2)}
+              fill="none" stroke={couleurArc(pct)}
+              strokeWidth={R_EXT - R_INT + (actif ? 6 : 0)}
+              style={{ transition: 'all 0.2s', cursor: 'pointer' }}
+              onMouseEnter={() => setSurvole(hizb)}
+              onMouseLeave={() => setSurvole(null)}>
+              <title>{`Hizb ${hizb} : ${pct} %`}</title>
+            </path>
           )
         })}
 
-        <circle cx={cx} cy={cy} r={rInner - 4} fill="rgba(7,26,14,0.9)" />
+        <circle cx={CX} cy={CY} r={R_INT - 4} fill="rgba(7,26,14,0.9)" />
 
-        {hizbSurvole ? (
-          <g>
-            <text x={cx} y={cy - 6} textAnchor="middle"
-              fill="rgba(240,235,224,0.5)" fontSize="11"
-              fontFamily="Plus Jakarta Sans, sans-serif">
-              Hizb
-            </text>
-            <text x={cx} y={cy + 20} textAnchor="middle"
-              fill="var(--gold)" fontSize="32" fontWeight="800"
-              fontFamily="Plus Jakarta Sans, sans-serif">
-              {hizbSurvole}
-            </text>
-            <text x={cx} y={cy + 38} textAnchor="middle"
-              fill="#3db86a" fontSize="12" fontWeight="600"
-              fontFamily="Plus Jakarta Sans, sans-serif">
-              {pctSurvole}%
-            </text>
+        {survole ? (
+          <g style={texte}>
+            <text x={CX} y={CY - 6} fill="rgba(240,235,224,0.5)" fontSize="11">Hizb</text>
+            <text x={CX} y={CY + 20} fill="var(--gold)" fontSize="32" fontWeight="800">{survole}</text>
+            <text x={CX} y={CY + 38} fill="#3db86a" fontSize="12" fontWeight="600">{pctHizbs[survole - 1]}%</text>
           </g>
         ) : (
-          <g>
-            <text x={cx} y={cy - 8} textAnchor="middle"
-              fill="rgba(240,235,224,0.45)" fontSize="11"
-              fontFamily="Plus Jakarta Sans, sans-serif">
-              memorise
-            </text>
-            <text x={cx} y={cy + 18} textAnchor="middle"
-              fill="var(--gold)" fontSize="32" fontWeight="800"
-              fontFamily="Plus Jakarta Sans, sans-serif">
-              {pctGlobal}%
-            </text>
+          <g style={texte}>
+            <text x={CX} y={CY - 8} fill="rgba(240,235,224,0.45)" fontSize="11">mémorisé</text>
+            <text x={CX} y={CY + 18} fill="var(--gold)" fontSize="32" fontWeight="800">{pctGlobal}%</text>
           </g>
         )}
       </svg>
 
-      <div style={{ display: 'flex', gap: '16px', marginTop: '4px' }}>
-        {[
-          { color: 'rgba(255,255,255,0.06)', label: 'Non memorise' },
-          { color: 'rgba(45,138,78,0.6)', label: 'Partiel' },
-          { color: '#3db86a', label: 'Memorise' },
-        ].map(({ color, label }) => (
+      <div style={{ display: 'flex', gap: '16px', marginTop: '4px', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {LEGENDE.map(({ color, label }) => (
           <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <div style={{ width: '10px', height: '10px', borderRadius: '3px', background: color }} />
             <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>{label}</span>

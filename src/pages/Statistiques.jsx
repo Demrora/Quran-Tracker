@@ -1,11 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
-import { supabase } from "../supabase";
+import { chargerUtilisateur, chargerRevisions } from "../lib/db";
+import { isoDate as formatDate, parseIso } from "../lib/dates";
+import { tempsRevision } from "../lib/revision";
+import { MessageErreur } from "../components/ui";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-
-function formatDate(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 function formatDuration(minutes) {
   const h = Math.floor(minutes / 60);
@@ -26,11 +25,6 @@ function getUnitLabel(score, intervalle) {
   if (score >= 3) return "fragile";
   if (score >= 2) return "a_revoir";
   return "difficile";
-}
-
-function timePerUnit(unite) {
-  const map = { page: 1.5, quart: 4, hizb: 15, sourate: 10 };
-  return map[unite] || 1.5;
 }
 
 // ─── StatCard ────────────────────────────────────────────────────────────────
@@ -79,7 +73,7 @@ function Heatmap({ activeDays }) {
   const weeks = [];
   let week = [];
   // pad first week
-  const firstDay = new Date(days[0]);
+  const firstDay = parseIso(days[0]);
   for (let i = 0; i < firstDay.getDay(); i++) week.push(null);
   days.forEach((d) => {
     week.push(d);
@@ -95,9 +89,9 @@ function Heatmap({ activeDays }) {
   weeks.forEach((w, wi) => {
     const firstValid = w.find(Boolean);
     if (firstValid) {
-      const m = new Date(firstValid).getMonth();
+      const m = parseIso(firstValid).getMonth();
       if (m !== lastMonth) {
-        months.push({ wi, label: new Date(firstValid).toLocaleString("fr", { month: "short" }) });
+        months.push({ wi, label: parseIso(firstValid).toLocaleString("fr", { month: "short" }) });
         lastMonth = m;
       }
     }
@@ -163,14 +157,12 @@ function DonutChart({ data, size = 120 }) {
   const cy = size / 2;
   const circ = 2 * Math.PI * r;
 
-  let offset = 0;
-  const slices = data.map((d) => {
-    const pct = d.value / total;
-    const dash = pct * circ;
-    const slice = { ...d, dash, offset };
-    offset += dash;
-    return slice;
-  });
+  // décalage de chaque part = somme des parts précédentes
+  const slices = data.map((d, i) => ({
+    ...d,
+    dash: (d.value / total) * circ,
+    offset: data.slice(0, i).reduce((s, p) => s + (p.value / total) * circ, 0),
+  }));
 
   return (
     <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
@@ -241,22 +233,21 @@ export default function Statistiques() {
   const [revisions, setRevisions] = useState([]);
   const [unite, setUnite] = useState("page");
   const [loading, setLoading] = useState(true);
+  const [erreur, setErreur] = useState(null);
 
   useEffect(() => {
-    async function load() {
-      const { data: users } = await supabase.from("utilisateur").select("*");
-      const user = users?.[0];
-      if (user) setUnite(user.unite_revision || user.unite || "page");
-
-      const { data: revs } = await supabase
-        .from("revisions")
-        .select("*")
-        .order("derniere_revision", { ascending: false });
-
-      setRevisions(revs || []);
-      setLoading(false);
-    }
-    load();
+    (async () => {
+      try {
+        const [user, revs] = await Promise.all([chargerUtilisateur(), chargerRevisions()]);
+        if (user) setUnite(user.unite_revision || user.unite || "page");
+        // plus récentes d'abord
+        setRevisions(revs.sort((a, b) => (b.derniere_revision ?? "").localeCompare(a.derniere_revision ?? "")));
+      } catch (e) {
+        setErreur(`Impossible de charger les statistiques : ${e.message}`);
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
   // ── computed stats ──
@@ -288,7 +279,7 @@ export default function Statistiques() {
     for (const ds of sortedDays) {
       if (!prevDate) { curStreak = 1; }
       else {
-        const prev = new Date(prevDate);
+        const prev = parseIso(prevDate);
         prev.setDate(prev.getDate() + 1);
         if (formatDate(prev) === ds) curStreak++;
         else curStreak = 1;
@@ -300,8 +291,9 @@ export default function Statistiques() {
     // sessions = distinct days with activity
     const totalSessions = revisedDates.size;
 
-    // temps total
-    const totalMinutes = revisions.reduce((s, r) => s + (r.nb_revisions || 1) * timePerUnit(unite), 0);
+    // temps total : durée réelle de chaque bloc (pages × 1,5 min) × nombre de passages
+    const totalMinutes = revisions.reduce((s, r) => s + (r.nb_revisions || 0) * tempsRevision(r, unite), 0);
+    const unitesRevisees = revisions.filter((r) => r.nb_revisions > 0).length;
 
     // today / this week
     const todayStr = today;
@@ -332,7 +324,7 @@ export default function Statistiques() {
       qualite[lbl]++;
     });
 
-    return { streak, maxStreak, totalSessions, totalMinutes, revisedDates, todayUnits, weekUnits, lastSession, etat, qualite };
+    return { streak, maxStreak, totalSessions, totalMinutes, unitesRevisees, revisedDates, todayUnits, weekUnits, lastSession, etat, qualite };
   }, [revisions, unite]);
 
   if (loading) {
@@ -342,6 +334,8 @@ export default function Statistiques() {
       </div>
     );
   }
+
+  if (erreur) return <MessageErreur>{erreur}</MessageErreur>;
 
   if (!stats) {
     return (
@@ -353,7 +347,7 @@ export default function Statistiques() {
     );
   }
 
-  const { streak, maxStreak, totalSessions, totalMinutes, revisedDates, todayUnits, weekUnits, lastSession, etat, qualite } = stats;
+  const { streak, maxStreak, totalSessions, totalMinutes, unitesRevisees, revisedDates, todayUnits, weekUnits, lastSession, etat, qualite } = stats;
 
   const etatData = [
     { label: "Solides", value: etat.solide, color: "#2d8a4e" },
@@ -378,16 +372,12 @@ export default function Statistiques() {
     const yest = new Date(); yest.setDate(yest.getDate() - 1);
     if (s === today) return "Aujourd'hui";
     if (s === formatDate(yest)) return "Hier";
-    return new Date(s).toLocaleDateString("fr", { day: "numeric", month: "long" });
+    return parseIso(s).toLocaleDateString("fr", { day: "numeric", month: "long" });
   };
 
   return (
     <div style={{
-      maxWidth: 680,
-      margin: "0 auto",
-      padding: "24px 16px 60px",
-      fontFamily: "'Plus Jakarta Sans', sans-serif",
-      color: "#f0ebe0",
+      color: "var(--text)",
     }}>
       {/* Header */}
       <div style={{ marginBottom: 32 }}>
@@ -405,7 +395,7 @@ export default function Statistiques() {
 
       {/* 1. Motivation */}
       <Section title="Motivation & Régularité">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+        <div className="grille-2">
           <StatCard
             icon="🔥"
             label="Streak actuel"
@@ -428,15 +418,15 @@ export default function Statistiques() {
           <StatCard
             icon="✦"
             label="Unités révisées"
-            value={revisions.length}
-            sub={unite}
+            value={unitesRevisees}
+            sub={`sur ${revisions.length} blocs planifiés`}
           />
         </div>
       </Section>
 
       {/* 2. Activité récente */}
       <Section title="Activité récente">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 20 }}>
+        <div className="grille-3" style={{ marginBottom: 20 }}>
           <StatCard icon="☀" label="Aujourd'hui" value={todayUnits} sub={unite + "s"} />
           <StatCard icon="📅" label="Cette semaine" value={weekUnits} sub={unite + "s"} />
           <StatCard icon="🕐" label="Dernière session" value={formatLastSession(lastSession)} />
