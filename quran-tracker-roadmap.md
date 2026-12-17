@@ -6,9 +6,21 @@
 > App fonctionnelle en local, un seul utilisateur, version Warsh uniquement
 
 ### Bugs à corriger avant V1
-- [ ] Bug corpus : `corpus={corpus}` manquant dans `<ParametrageRevision>`
-- [ ] Calcul temps Sourate : remplacer 20 min fixe par `pages × 1.5`
-- [ ] Nettoyage révisions : auto-suppression quand l'unité de révision change
+- [x] Bug corpus : `corpus={corpus}` manquant dans `<ParametrageRevision>`
+- [x] Calcul temps Sourate : remplacer 20 min fixe par `pages × 1.5` (`tempsRevision`, `src/lib/revision.js`)
+- [x] Nettoyage révisions : auto-suppression quand l'unité de révision change (avec confirmation)
+
+### Audit & nettoyage (décembre 2026)
+- [x] `.env` retiré du suivi git, `.env.example` ajouté, zip de sauvegarde supprimé
+- [x] Dépendances : 0 vulnérabilité (`react-router` corrigé), `recharts`/`tailwind`/`postcss` inutilisés retirés
+- [x] Changer d'unité ne supprime plus les paramètres de révision (update au lieu de delete + insert)
+- [x] Génération du planning : la base n'est plus vidée si le planning est impossible
+- [x] Libellés : « p.1–10 » affiché alors que la p.7 manquait → « p.1–6, p.8–10 » (idem hizbs/quarts)
+- [x] Chevauchement calculé sur les pages réellement révisées (et non l'unité entière)
+- [x] Statistiques : temps réel par bloc, « unités révisées » = blocs révisés au moins une fois
+- [x] Code découpé : `src/lib/` (logique pure) + composants ; Revisions.jsx 1 643 → ~300 lignes
+- [x] Perf : index du mapping, requêtes Supabase groupées (planning : 2 requêtes au lieu de 2×N), pages chargées à la demande
+- [ ] Sécurité : activer la RLS (`supabase/migrations/001_auth_rls.sql`), voir V2 — **prioritaire avant toute mise en ligne publique**
 
 ---
 
@@ -17,21 +29,23 @@
 > **Délai estimé** : 2 semaines
 
 ### Révisions
-- [ ] Corrections critiques (voir V0.9)
-- [ ] Session du jour affiche uniquement les unités planifiées
-- [ ] Planning 30 jours trié dans l'ordre du Coran
-- [ ] Chevauchement filtré sur le corpus uniquement
+- [x] Corrections critiques (voir V0.9)
+- [x] Session du jour affiche uniquement les unités planifiées
+- [x] Planning 30 jours trié dans l'ordre du Coran
+- [x] Chevauchement filtré sur le corpus uniquement
 - [ ] Bouton "Passer au lendemain" pour reporter une unité
+- [x] Bonus : « Prendre de l'avance » (faire la session suivante tout de suite)
 
 ### Corpus
-- [ ] Saisie par page, sourate, hizb ou quart
-- [ ] Carte SVG 60 hizbs colorée selon mémorisation
-- [ ] Pourcentage global affiché dans l'anneau
+- [x] Saisie par page, sourate, hizb ou quart
+- [x] Carte SVG 60 hizbs colorée selon mémorisation
+- [x] Pourcentage global affiché dans l'anneau
+- [ ] Données de référence issues de QUL (qul.tarteel.ai) : limites exactes des hizbs/quarts au verset près (aujourd'hui arrondies à la page)
 
 ### Paramétrage
-- [ ] Fréquence + temps session + unité + chevauchement
-- [ ] Génération planning 30 jours avec animation
-- [ ] Message d'erreur si temps insuffisant
+- [x] Fréquence + temps session + unité + chevauchement
+- [x] Génération planning 30 jours avec animation
+- [x] Message d'erreur si temps insuffisant
 
 ### Persistance du Planning
 - [ ] Table `planning_sessions` — sauvegarder le planning généré en base (unité, date, statut)
@@ -53,8 +67,9 @@ CREATE TABLE planning_sessions (
 
 ### Design
 - [ ] Glassmorphism vert/or cohérent sur toutes les pages
-- [ ] Page Statistiques (placeholder → vraies stats basiques)
-- [ ] Responsive mobile
+- [x] Page Statistiques (placeholder → vraies stats basiques)
+- [ ] Statistiques : table d'historique des révisions (aujourd'hui seule la dernière date est connue → streak approximatif)
+- [x] Responsive mobile (grilles et navigation)
 
 ---
 
@@ -70,7 +85,8 @@ CREATE TABLE planning_sessions (
 - [ ] `user_id` ajouté dans toutes les tables (corpus, revisions, utilisateur, planning_sessions)
 
 ### Version Hafs
-- [ ] Fichier `mapping_hafs.json` (604 pages, version Hafs)
+- [ ] Fichier `mapping_hafs.json` (604 pages, version Hafs) — généré depuis QUL comme le Warsh
+- [x] `src/lib/mapping.js` déjà paramétré par `version`
 - [ ] Toggle Warsh / Hafs au paramétrage
 - [ ] Toute la logique mapping adaptée automatiquement
 
@@ -194,7 +210,7 @@ CREATE TABLE user_stats (
 - [ ] Thème clair / sombre toggle (gratuit)
 - [ ] Notes personnelles par unité ("Difficile au verset 5")
 - [ ] Favoris / Bookmarks — liste "À revoir"
-- [ ] Lien audio vers Quran.com pour chaque unité
+- [ ] Lien audio vers Quran.com / Tarteel pour chaque unité
 - [ ] Export rapport mensuel PDF/CSV
 
 ---

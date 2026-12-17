@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap');
 
 :root {
   --bg: #071a0e;
@@ -55,3 +54,55 @@ h1, h2, h3 { color: var(--text); }
 a { color: var(--gold); text-decoration: none; }
 
 button { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+/* ── Composants partagés (src/components/ui.jsx) ── */
+
+.section-tag {
+  font-size: 10px; font-weight: 700; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--gold); margin-bottom: 10px;
+}
+.field-label { margin-bottom: 12px; margin-top: 24px; }
+.section-title {
+  font-size: 28px; font-weight: 700; color: var(--text);
+  letter-spacing: -0.5px; margin-bottom: 6px;
+}
+.section-sub { font-size: 14px; color: var(--text-dim); font-weight: 400; margin-bottom: 28px; }
+.card {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 20px; padding: 28px; backdrop-filter: blur(16px); margin-bottom: 16px;
+}
+.chargement { padding: 40px; text-align: center; color: var(--text-dim); font-size: 14px; letter-spacing: 1px; }
+.message-erreur {
+  margin: 16px 0; padding: 14px 16px; border-radius: 12px; font-size: 13px; line-height: 1.5;
+  background: rgba(183,28,28,0.15); border: 1px solid rgba(244,67,54,0.3); color: #ef9a9a;
+}
+.pilule {
+  border-radius: 50px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03);
+  color: var(--text-dim); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+}
+.pilule.active { border-color: rgba(201,168,76,0.4); background: rgba(201,168,76,0.12); color: var(--gold); }
+
+button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Grilles responsives ── */
+
+.nav { display: flex; align-items: center; gap: 8px; padding: 0 24px; height: 60px; }
+.nav-liens { display: flex; gap: 2px; }
+.grille-unites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 32px; }
+.grille-hizbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.grille-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.grille-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+@media (max-width: 640px) {
+  .nav { padding: 0 10px; gap: 4px; }
+  .nav-sous-titre { display: none; }
+  .nav-liens a { padding: 7px 6px !important; font-size: 12px !important; }
+  .bouton-reset { padding: 5px 7px !important; font-size: 10px !important; }
+  .grille-unites { grid-template-columns: repeat(2, 1fr); }
+  .grille-hizbs { grid-template-columns: repeat(4, 1fr); }
+  .grille-3 { grid-template-columns: 1fr; }
+  .card { padding: 18px; }
+  .section-title { font-size: 24px; }
+}

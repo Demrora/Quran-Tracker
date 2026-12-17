@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets / variables locales (ne jamais commiter)
+.env
+.env.*
+!.env.example
+*.zip

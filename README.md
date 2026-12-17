@@ -1,16 +1,40 @@
-# React + Vite
+# Quran Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Application de suivi de mémorisation et de révision du Coran (lecture **Warsh**, 604 pages) :
+saisie du corpus mémorisé, planning de révision sur 30 jours avec répétition espacée, statistiques.
 
-Currently, two official plugins are available:
+Stack : React 19 + Vite, Supabase (Postgres), React Router.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Démarrer
 
-## React Compiler
+```bash
+npm install
+cp .env.example .env   # puis renseigner l'URL et la clé anon de ton projet Supabase
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Structure
 
-## Expanding the ESLint configuration
+```
+src/
+  lib/            logique pure, testable sans React
+    mapping.js      index du mapping page ↔ sourate ↔ hizb ↔ quart
+    chunks.js       découpage du corpus en blocs de révision + libellés
+    planning.js     planning 30 jours (jours de session, répartition en cycles)
+    revision.js     répétition espacée, durées, chevauchement
+    dates.js        dates locales YYYY-MM-DD
+    db.js           toutes les requêtes Supabase
+  components/     Carte du Coran, calendrier, paramétrage des révisions, UI partagée
+  pages/          Paramétrage, Révisions, Statistiques (chargées à la demande)
+  data/           mapping_warsh.json
+supabase/migrations/  SQL à appliquer (RLS + user_id pour la V2)
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Sécurité
+
+- Ne jamais commiter `.env` (il est dans `.gitignore`).
+- La clé `anon` est publique par nature : la protection des données repose sur la
+  Row Level Security de Supabase → voir `supabase/migrations/001_auth_rls.sql`
+  (à appliquer avec l'authentification, roadmap V2).
+
+Roadmap : [`quran-tracker-roadmap.md`](./quran-tracker-roadmap.md)
