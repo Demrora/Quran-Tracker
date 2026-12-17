@@ -2,6 +2,8 @@
   "name": "quran-tracker",
   "private": true,
   "version": "0.0.0",
+  "description": "Suivi de mémorisation et de révision du Coran (Warsh)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
