@@ -72,6 +72,12 @@ Renseigne dans `.env` l'URL et la clé `anon` de ton projet (Supabase → Projec
 npm run dev
 ```
 
+### Déploiement (Vercel)
+
+Le fichier `.env` n'est pas dans le dépôt : ajoute `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` dans
+Vercel → ton projet → Settings → Environment Variables (Production, Preview et Development), puis redéploie.
+Sans elles, l'app affiche « Configuration manquante ».
+
 ### Base de données
 
 Les tables `utilisateur`, `corpus` et `revisions` doivent exister. Ensuite, dans Supabase → SQL Editor :
