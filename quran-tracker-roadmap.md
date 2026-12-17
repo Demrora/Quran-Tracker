@@ -20,7 +20,7 @@
 - [x] Statistiques : temps réel par bloc, « unités révisées » = blocs révisés au moins une fois
 - [x] Code découpé : `src/lib/` (logique pure) + composants ; Revisions.jsx 1 643 → ~300 lignes
 - [x] Perf : index du mapping, requêtes Supabase groupées (planning : 2 requêtes au lieu de 2×N), pages chargées à la demande
-- [ ] Sécurité : activer la RLS (`supabase/migrations/001_auth_rls.sql`), voir V2 — **prioritaire avant toute mise en ligne publique**
+- [x] Sécurité : connexion + RLS livrées (voir V2) — **reste à exécuter les 2 scripts SQL dans Supabase**
 
 ---
 
@@ -78,11 +78,12 @@ CREATE TABLE planning_sessions (
 > **Délai estimé** : 4 semaines après V1
 
 ### Authentification
-- [ ] Login email/password via Supabase Auth
+- [x] Login email/password via Supabase Auth (+ inscription, mot de passe oublié)
 - [ ] Google OAuth
 - [ ] Page profil : nom, avatar, région, version par défaut
-- [ ] RLS policies pour isoler les données par utilisateur
-- [ ] `user_id` ajouté dans toutes les tables (corpus, revisions, utilisateur, planning_sessions)
+- [x] RLS policies pour isoler les données par utilisateur (`001_auth_rls.sql`, testées sur Postgres)
+- [x] `user_id` ajouté dans corpus, revisions, utilisateur (+ `002_rattacher_donnees.sql` pour les données existantes)
+- [ ] `user_id` dans planning_sessions (quand la table sera créée)
 
 ### Version Hafs
 - [ ] Fichier `mapping_hafs.json` (604 pages, version Hafs) — généré depuis QUL comme le Warsh

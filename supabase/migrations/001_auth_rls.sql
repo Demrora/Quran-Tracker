@@ -1,17 +1,12 @@
 -- ─────────────────────────────────────────────────────────────────────────────
--- Quran Tracker — isolation des données par utilisateur (roadmap V2 « Authentification »)
+-- Quran Tracker — 1/2 : isolation des données par compte (Row Level Security)
 --
 -- POURQUOI : la clé « anon » est forcément publique (elle est dans le JS envoyé au navigateur).
--- Sans Row Level Security, n'importe qui qui la récupère peut lire, modifier ou supprimer
--- toutes les lignes de corpus / revisions / utilisateur.
+-- Sans RLS, n'importe qui la récupérant peut lire, modifier ou supprimer toutes les lignes.
 --
--- QUAND L'APPLIQUER : en même temps que la connexion Supabase Auth dans l'app.
--- Appliquée seule, l'app (encore sans login) ne verra plus aucune donnée.
---
--- Les lignes existantes ont user_id NULL : après ta première connexion, rattache-les avec
---   update public.corpus      set user_id = '<ton-uuid>' where user_id is null;
---   update public.revisions   set user_id = '<ton-uuid>' where user_id is null;
---   update public.utilisateur set user_id = '<ton-uuid>' where user_id is null;
+-- QUAND : une fois l'écran de connexion déployé (l'app ne fonctionne plus sans compte ensuite).
+-- OÙ : Supabase → SQL Editor → coller ce fichier → Run. Le script peut être relancé sans risque.
+-- ENSUITE : 002_rattacher_donnees.sql pour récupérer tes données existantes sur ton compte.
 -- ─────────────────────────────────────────────────────────────────────────────
 
 alter table public.utilisateur add column if not exists user_id uuid references auth.users (id) on delete cascade default auth.uid();
