@@ -10,6 +10,15 @@
 - [x] Calcul temps Sourate : remplacer 20 min fixe par `pages × 1.5` (`tempsRevision`, `src/lib/revision.js`)
 - [x] Nettoyage révisions : auto-suppression quand l'unité de révision change (avec confirmation)
 
+### Mise à jour de sécurité (décembre 2026)
+- [x] Liens d'e-mail en flux PKCE, liens à jetons refusés (login CSRF)
+- [x] CSP (site et appli iOS) et en-têtes HTTP de sécurité (`vercel.json`)
+- [x] Polices intégrées : plus d'appel à Google Fonts
+- [x] Filtre `user_id` explicite sur les suppressions et modifications
+- [x] Contrôles de valeurs, corpus sans doublon, quotas par compte (`005_controles_et_quotas.sql`)
+- [x] `docs/securite.md` et `SECURITY.md`
+- [ ] Réglages Supabase : mot de passe 8 caractères minimum, *Secure password change*, Security Advisor
+
 ### Audit & nettoyage (décembre 2026)
 - [x] `.env` retiré du suivi git, `.env.example` ajouté, zip de sauvegarde supprimé
 - [x] Dépendances : 0 vulnérabilité (`react-router` corrigé), `recharts`/`tailwind`/`postcss` inutilisés retirés

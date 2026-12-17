@@ -88,9 +88,12 @@ Les tables `utilisateur`, `corpus` et `revisions` doivent exister. Ensuite, dans
    `supabase/migrations/002_rattacher_donnees.sql` en y mettant ton e-mail.
    Exécute ensuite `003_mapping_warsh_qul.sql` pour compléter les pages cochées avant le passage au mapping Warsh.
 3. Exécute `004_suppression_compte.sql` : permet à chacun de supprimer son compte depuis l'app.
-4. Dans Authentication → URL Configuration, mets l'adresse de ton app en *Site URL* et dans
-   *Redirect URLs* (liens de confirmation et de mot de passe oublié). Pour l'appli iPhone,
-   ajoute aussi `com.demrora.qurantracker://auth` dans *Redirect URLs*.
+4. Exécute `005_controles_et_quotas.sql` : contrôles de valeurs et quotas par compte côté serveur.
+5. Dans Authentication → URL Configuration, mets l'adresse de ton app en *Site URL* et
+   `https://ton-app/**` dans *Redirect URLs* (liens de confirmation et de mot de passe oublié).
+   Pour l'appli iPhone, ajoute aussi `com.demrora.qurantracker://auth` dans *Redirect URLs*.
+
+Les autres réglages Supabase recommandés sont dans [`docs/securite.md`](./docs/securite.md).
 
 ### Commandes
 
@@ -152,8 +155,11 @@ docs/             guide iOS et captures d'écran du README
 ## Sécurité
 
 - La clé `anon` de Supabase est publique par nature : la protection repose sur la **Row Level Security**,
-  qui filtre chaque requête sur le compte connecté.
+  qui filtre chaque requête sur le compte connecté, complétée par des contrôles et des quotas côté serveur.
+- Liens d'e-mail en flux PKCE, politique CSP, en-têtes HTTP de sécurité, aucun service tiers en dehors de Supabase.
 - Ne commite jamais `.env` (il est dans `.gitignore`).
+- Détail et réglages Supabase recommandés : [`docs/securite.md`](./docs/securite.md).
+  Pour signaler une faille : [`SECURITY.md`](./SECURITY.md).
 
 ## Feuille de route
 

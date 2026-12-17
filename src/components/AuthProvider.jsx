@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { App as AppNative } from '@capacitor/app'
 import { supabase } from '../lib/supabase'
-import { AuthContext, ouvrirLienAuth } from '../lib/auth'
+import { AuthContext, ouvrirLienAuth, lienAuthDansAdresse } from '../lib/auth'
 import { estNatif } from '../lib/plateforme'
 
 // Fournit { session, user, chargement, recuperation, finRecuperation } à toute l'app
@@ -12,10 +12,20 @@ export function AuthProvider({ children }) {
   const [recuperation, setRecuperation] = useState(false)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    (async () => {
+      // Site : retour d'un lien d'e-mail (?code=…), traité avant de lire la session
+      const lien = estNatif ? null : lienAuthDansAdresse()
+      if (lien) {
+        try {
+          if (await ouvrirLienAuth(lien) === 'recovery') setRecuperation(true)
+        } catch (e) {
+          alert(e.message)
+        }
+      }
+      const { data } = await supabase.auth.getSession()
       setSession(data.session)
       setChargement(false)
-    })
+    })()
     const { data: { subscription } } = supabase.auth.onAuthStateChange((evenement, nouvelle) => {
       setSession(nouvelle)
       if (evenement === 'PASSWORD_RECOVERY') setRecuperation(true)
@@ -29,10 +39,9 @@ export function AuthProvider({ children }) {
     if (!estNatif) return
     const ecouteur = AppNative.addListener('appUrlOpen', async ({ url }) => {
       try {
-        const type = await ouvrirLienAuth(url)
-        if (type === 'recovery') setRecuperation(true)
+        if (await ouvrirLienAuth(url) === 'recovery') setRecuperation(true)
       } catch (e) {
-        alert(`Lien invalide ou expiré : ${e.message}`)
+        alert(e.message)
       }
     })
     return () => { ecouteur.then(e => e.remove()) }
