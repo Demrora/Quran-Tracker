@@ -1,59 +1,137 @@
-# Quran Tracker
+<div align="center">
 
-Application de suivi de mémorisation et de révision du Coran (lecture **Warsh**, 604 pages) :
-saisie du corpus mémorisé, planning de révision sur 30 jours avec répétition espacée, statistiques.
+# مصحف · Quran Tracker
 
-Stack : React 19 + Vite, Supabase (Postgres), React Router.
+**Suivi de mémorisation et de révision du Coran (lecture Warsh)**
+
+Note ce que tu as mémorisé, laisse l'app répartir tes révisions sur 30 jours,
+récite avec un minuteur et suis ta régularité.
+
+[![Démo](https://img.shields.io/badge/démo-quran--tracker--nine.vercel.app-c9a84c?style=flat-square)](https://quran-tracker-nine.vercel.app)
+![React 19](https://img.shields.io/badge/React-19-2d8a4e?style=flat-square&logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-7-2d8a4e?style=flat-square&logo=vite&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Auth%20%2B%20Postgres-2d8a4e?style=flat-square&logo=supabase&logoColor=white)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-c9a84c?style=flat-square)](./LICENSE)
+
+<img src="docs/captures/session.png" alt="Session de révision : Hizb 1 à réciter avec le minuteur" width="820">
+
+</div>
+
+## Fonctionnalités
+
+- **Corpus mémorisé** : coche ce que tu connais par page, sourate, hizb ou quart. Les pages
+  partagées entre deux sourates sont gérées et les unités partielles sont colorées selon leur avancement.
+- **Carte du Coran** : un anneau des 60 hizbs montre d'un coup d'œil ce qui est mémorisé, avec le pourcentage global.
+- **Planning 30 jours** : selon ta fréquence (tous les jours, 2 ou 1 fois par semaine, jours au choix) et la durée
+  de tes sessions, l'app découpe ton corpus en blocs dans l'ordre du Coran et les répartit en cycles.
+  Si le temps ne suffit pas pour tout réviser une fois, elle te le dit.
+- **Session de révision** : le bloc à réciter, ses sourates et ses pages, les pages de chevauchement avant/après,
+  un minuteur, puis ton ressenti (fluide, hésitant, erreurs, bloqué).
+- **Répétition espacée** : ton ressenti fixe la prochaine date de chaque bloc (de 1 à 30 jours).
+  Tu peux aussi prendre de l'avance sur la session suivante.
+- **Statistiques** : série de jours consécutifs, temps total, activité sur 12 mois, état des révisions, qualité sur 30 jours.
+- **Compte personnel** : connexion par e-mail. Chaque compte ne voit que ses propres données.
+- **Mobile** : utilisable sur téléphone.
+
+## Captures
+
+| Corpus mémorisé | Planning 30 jours |
+|---|---|
+| <img src="docs/captures/parametrage.png" alt="Choix de l'unité et grille des 60 hizbs" width="420"> | <img src="docs/captures/planning.png" alt="Calendrier du planning de révision" width="420"> |
+| **Statistiques** | **Sur mobile** |
+| <img src="docs/captures/statistiques.png" alt="Tableau de bord des statistiques" width="420"> | <img src="docs/captures/mobile.png" alt="Carte du Coran sur téléphone" width="260"> |
+
+<p align="center"><img src="docs/captures/connexion.png" alt="Écran de connexion" width="300"></p>
+
+<sub>Captures réalisées avec des données d'exemple.</sub>
 
 ## Démarrer
 
+Prérequis : Node.js 20+ et un projet [Supabase](https://supabase.com) (l'offre gratuite suffit).
+
 ```bash
-npm install
-cp .env.example .env   # puis renseigner l'URL et la clé anon de ton projet Supabase
+git clone https://github.com/Demrora/Quran-Tracker.git
+```
+
+```bash
+cd Quran-Tracker && npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Renseigne dans `.env` l'URL et la clé `anon` de ton projet (Supabase → Project Settings → API), puis :
+
+```bash
 npm run dev
 ```
+
+### Base de données
+
+Les tables `utilisateur`, `corpus` et `revisions` doivent exister. Ensuite, dans Supabase → SQL Editor :
+
+1. Exécute `supabase/migrations/001_auth_rls.sql` : ajoute `user_id`, active la Row Level Security
+   et retire l'accès aux visiteurs non connectés.
+2. Si tu avais des données créées avant la connexion : crée ton compte dans l'app, puis exécute
+   `supabase/migrations/002_rattacher_donnees.sql` en y mettant ton e-mail.
+3. Dans Authentication → URL Configuration, mets l'adresse de ton app en *Site URL* et dans
+   *Redirect URLs* (liens de confirmation et de mot de passe oublié).
+
+### Commandes
+
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | serveur de développement |
+| `npm run build` | build de production dans `dist/` |
+| `npm run lint` | vérification ESLint |
+| `node scripts/import-qul.mjs fichier.json warsh` | régénère le mapping depuis QUL |
+
+## Données coraniques
+
+Le fichier `src/data/mapping_warsh.json` relie chaque page à ses sourates, son hizb et son quart.
+Il peut être régénéré depuis le [Quranic Universal Library](https://qul.tarteel.ai) de Tarteel :
+
+1. Télécharge « Quran Script (Warsh) – Ayah by Ayah » au format JSON
+   ([lien](https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah), compte gratuit requis).
+2. Lance `node scripts/import-qul.mjs chemin/vers/fichier.json warsh`. Le script vérifie
+   114 sourates, 60 hizbs et des pages contiguës avant d'écrire le fichier.
+
+> La version actuelle du mapping suit la pagination Hafs de Médine (604 pages) ; l'import QUL
+> la remplacera par la pagination Warsh.
 
 ## Structure
 
 ```
 src/
-  lib/            logique pure, testable sans React
-    mapping.js      index du mapping page ↔ sourate ↔ hizb ↔ quart
-    chunks.js       découpage du corpus en blocs de révision + libellés
-    planning.js     planning 30 jours (jours de session, répartition en cycles)
+  lib/            logique pure, sans React
+    mapping.js      index page ↔ sourate ↔ hizb ↔ quart
+    chunks.js       découpage du corpus en blocs de révision et libellés
+    planning.js     planning 30 jours
     revision.js     répétition espacée, durées, chevauchement
-    dates.js        dates locales YYYY-MM-DD
     auth.js         connexion, inscription, mot de passe oublié
     db.js           toutes les requêtes Supabase
+    dates.js        dates locales
   components/     Carte du Coran, calendrier, paramétrage des révisions, UI partagée
   pages/          Connexion, Paramétrage, Révisions, Statistiques
-  data/           mapping_warsh.json
-supabase/migrations/  SQL à appliquer (RLS, rattachement des données)
+  data/           mapping Warsh et noms des sourates
+scripts/          import des données QUL
+supabase/         migrations SQL (RLS, rattachement des données)
+docs/captures/    captures d'écran du README
 ```
 
-## Données coraniques (QUL / Tarteel)
+## Sécurité
 
-Le mapping page ↔ sourate ↔ hizb ↔ quart est généré depuis le
-[Quranic Universal Library](https://qul.tarteel.ai) de Tarteel :
+- La clé `anon` de Supabase est publique par nature : la protection repose sur la **Row Level Security**,
+  qui filtre chaque requête sur le compte connecté.
+- Ne commite jamais `.env` (il est dans `.gitignore`).
 
-1. Télécharger « Quran Script (Warsh) – Ayah by Ayah » au format JSON
-   (https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah, compte gratuit).
-2. `node scripts/import-qul.mjs chemin/vers/fichier.json warsh`
-   → réécrit `src/data/mapping_warsh.json` après contrôles (114 sourates, 60 hizbs, pages contiguës).
+## Feuille de route
 
-## Comptes et sécurité
+Prochaines étapes : import des données Warsh depuis QUL, report d'une unité au lendemain,
+historique des révisions, version Hafs, gamification. Détail dans
+[`quran-tracker-roadmap.md`](./quran-tracker-roadmap.md).
 
-Chaque personne se connecte (e-mail + mot de passe, Supabase Auth) et ne voit que ses données :
-la Row Level Security filtre chaque requête sur `auth.uid()`.
+## Licence
 
-Mise en place (Supabase → SQL Editor) :
-1. `supabase/migrations/001_auth_rls.sql` : colonne `user_id`, RLS, accès anonyme retiré.
-2. Créer son compte dans l'app, puis `supabase/migrations/002_rattacher_donnees.sql`
-   (en y mettant son e-mail) pour récupérer les données créées avant la connexion.
-
-Dans Supabase → Authentication → URL Configuration, mettre l'adresse de l'app (Vercel)
-en Site URL et dans Redirect URLs, pour les liens de confirmation et de mot de passe oublié.
-
-Ne jamais commiter `.env` (il est dans `.gitignore`).
-
-Roadmap : [`quran-tracker-roadmap.md`](./quran-tracker-roadmap.md)
+[MIT](./LICENSE) © 2026 Demrora. Le Coran et toutes les fonctionnalités de mémorisation restent gratuits.

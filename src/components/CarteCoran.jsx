@@ -67,13 +67,13 @@ export default function CarteCoran({ corpus, version = 'warsh' }) {
 
         {survole ? (
           <g style={texte}>
-            <text x={CX} y={CY - 6} fill="rgba(240,235,224,0.5)" fontSize="11">Hizb</text>
+            <text x={CX} y={CY - 20} fill="rgba(240,235,224,0.5)" fontSize="11">Hizb</text>
             <text x={CX} y={CY + 20} fill="var(--gold)" fontSize="32" fontWeight="800">{survole}</text>
             <text x={CX} y={CY + 38} fill="#3db86a" fontSize="12" fontWeight="600">{pctHizbs[survole - 1]}%</text>
           </g>
         ) : (
           <g style={texte}>
-            <text x={CX} y={CY - 8} fill="rgba(240,235,224,0.45)" fontSize="11">mémorisé</text>
+            <text x={CX} y={CY - 22} fill="rgba(240,235,224,0.45)" fontSize="11">mémorisé</text>
             <text x={CX} y={CY + 18} fill="var(--gold)" fontSize="32" fontWeight="800">{pctGlobal}%</text>
           </g>
         )}
