@@ -1,100 +1,147 @@
 #!/usr/bin/env node
 // ─────────────────────────────────────────────────────────────────────────────
-// Génère src/data/mapping_<version>.json depuis un fichier QUL (qul.tarteel.ai).
+// Génère src/data/mapping_warsh.json (page ↔ sourate ↔ hizb ↔ quart) en lecture Warsh.
 //
-// Source : « Quran Script (Warsh) – Ayah by Ayah », format JSON
-//   https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah  (compte gratuit requis)
-//   { "1:1": { verse_key, text, page_number, juz_number, hizb_number }, … }
+// Deux sources, toutes deux issues du Complexe du Roi Fahd (KFGQPC) :
+//  1. QUL / Tarteel — « Quran Script (Warsh) – Ayah by Ayah » (JSON, compte gratuit) :
+//     https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah
+//     → les 6 214 versets Warsh et les marques de division ۞ (huitièmes de hizb, thumun)
+//  2. KFGQPC Warsh v10 (JSON public) :
+//     https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/warsh/data/warshData_v10.json
+//     → la page (mushaf de Médine Warsh, 604 pages) et le juz de chaque verset
 //
-// Usage : node scripts/import-qul.mjs <fichier-qul.json> [version=warsh]
+// Usage : node scripts/import-qul.mjs <qpc-warsh-script-ayah.json> <warshData_v10.json>
 //
-// Sortie : une entrée par couple page × sourate (format attendu par src/lib/mapping.js) :
-//   { version, page, sourate_num, sourate_nom, hizb, quart, quart_global, premier_verset, dernier_verset }
-// Règle : une page appartient au hizb de son premier verset.
-// Quarts : pris de `rub_number` / `rub_el_hizb_number` si présents, sinon chaque hizb est
-// découpé en 4 blocs de pages d'un nombre de versets équilibré (approximation signalée).
+// Méthode :
+//  - un juz = 2 hizbs = 16 huitièmes ; le début de chaque juz est donné par la source 2 ;
+//  - les autres débuts de huitième sont les versets marqués ۞ dans le texte QUL ;
+//  - quand une division tombe au début d'une sourate, la marque est absente : on la place
+//    sur un début de sourate du juz, en choisissant ceux qui équilibrent le mieux la
+//    longueur des huitièmes (programmation dynamique). Ces divisions sont listées à la fin.
+//  - quart = 2 huitièmes, hizb = 8 huitièmes ;
+//  - une page appartient au hizb (et au quart) qui a commencé au plus tard sur cette page.
 // ─────────────────────────────────────────────────────────────────────────────
 import fs from 'node:fs'
 import path from 'node:path'
 
-const [, , source, version = 'warsh'] = process.argv
-if (!source) {
-  console.error('Usage : node scripts/import-qul.mjs <fichier-qul.json> [version]')
+const [, , fichierQul, fichierKfgqpc] = process.argv
+if (!fichierQul || !fichierKfgqpc) {
+  console.error('Usage : node scripts/import-qul.mjs <qpc-warsh-script-ayah.json> <warshData_v10.json>')
   process.exit(1)
 }
 
 const racine = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
-const sortie = path.join(racine, 'src/data', `mapping_${version}.json`)
-const NOMS = path.join(racine, 'src/data/sourates.json')
+const sortie = path.join(racine, 'src/data/mapping_warsh.json')
+const noms = JSON.parse(fs.readFileSync(path.join(racine, 'src/data/sourates.json'), 'utf8'))
+const MARQUE = '۞'
 
-const brut = JSON.parse(fs.readFileSync(source, 'utf8'))
-const versets = (Array.isArray(brut) ? brut : Object.values(brut)).map(v => {
-  const [s, a] = String(v.verse_key).split(':').map(Number)
-  const rub = v.rub_number ?? v.rub_el_hizb_number ?? null
-  if (!s || !a || !v.page_number || !v.hizb_number) throw new Error(`Verset invalide : ${JSON.stringify(v).slice(0, 120)}`)
-  return { s, a, page: v.page_number, hizb: v.hizb_number, rub }
-}).sort((x, y) => x.s - y.s || x.a - y.a)
+const qul = JSON.parse(fs.readFileSync(fichierQul, 'utf8'))
+const texte = new Map(Object.values(qul).map(v => [`${v.surah}:${v.ayah}`, v.text]))
+const kfgqpc = JSON.parse(fs.readFileSync(fichierKfgqpc, 'utf8'))
 
-// ── Contrôles de cohérence ──
+// Versets dans l'ordre, avec page (première page si le verset est à cheval) et juz
+const versets = kfgqpc
+  .map(v => ({ s: v.sura_no, a: v.aya_no, juz: v.jozz, page: parseInt(String(v.page).split('-')[0], 10), id: v.id }))
+  .sort((x, y) => x.id - y.id)
+
+// ── Contrôles de cohérence entre les deux sources ──
 const erreurs = []
-const sourates = new Set(versets.map(v => v.s))
-if (sourates.size !== 114) erreurs.push(`${sourates.size} sourates au lieu de 114`)
+if (versets.length !== texte.size) erreurs.push(`${versets.length} versets KFGQPC contre ${texte.size} dans QUL`)
+for (const v of versets) if (!texte.has(`${v.s}:${v.a}`)) { erreurs.push(`verset ${v.s}:${v.a} absent de QUL`); break }
+if (new Set(versets.map(v => v.s)).size !== 114) erreurs.push('114 sourates attendues')
+if (new Set(versets.map(v => v.juz)).size !== 30) erreurs.push('30 juz attendus')
 const pages = [...new Set(versets.map(v => v.page))].sort((a, b) => a - b)
-if (pages[0] !== 1 || pages.some((p, i) => p !== i + 1)) erreurs.push('pages non contiguës depuis 1')
-const hizbs = new Set(versets.map(v => v.hizb))
-if (hizbs.size !== 60) erreurs.push(`${hizbs.size} hizbs au lieu de 60`)
-for (let i = 1; i < versets.length; i++) {
-  if (versets[i].page < versets[i - 1].page) erreurs.push(`page décroissante au verset ${versets[i].s}:${versets[i].a}`)
-}
-if (erreurs.length) {
-  console.error('Fichier incohérent :\n - ' + erreurs.slice(0, 10).join('\n - '))
-  process.exit(1)
-}
+if (pages.some((p, i) => p !== i + 1)) erreurs.push('pages non contiguës depuis 1')
+for (let i = 1; i < versets.length; i++) if (versets[i].page < versets[i - 1].page) { erreurs.push(`page décroissante en ${versets[i].s}:${versets[i].a}`); break }
+if (erreurs.length) { console.error('Sources incohérentes :\n - ' + erreurs.join('\n - ')); process.exit(1) }
 
-// ── Hizb et quart de chaque page ──
-const versetsParPage = new Map()
-for (const v of versets) {
-  if (!versetsParPage.has(v.page)) versetsParPage.set(v.page, [])
-  versetsParPage.get(v.page).push(v)
-}
-const hizbPage = new Map(pages.map(p => [p, versetsParPage.get(p)[0].hizb]))
+// Longueur cumulée du texte (sert à équilibrer les huitièmes déduits)
+const cumul = [0]
+for (const v of versets) cumul.push(cumul.at(-1) + texte.get(`${v.s}:${v.a}`).length)
+const longueur = (i, j) => cumul[j] - cumul[i]
 
-const quartPage = new Map()
-const rubDisponible = versets.every(v => v.rub != null)
-if (rubDisponible) {
-  for (const p of pages) quartPage.set(p, versetsParPage.get(p)[0].rub) // rub global 1..240
-} else {
-  for (const h of hizbs) {
-    const pagesH = pages.filter(p => hizbPage.get(p) === h)
-    const total = pagesH.reduce((n, p) => n + versetsParPage.get(p).length, 0)
-    let cumul = 0
-    for (const p of pagesH) {
-      const q = Math.min(3, Math.floor((cumul / total) * 4)) // 0..3
-      quartPage.set(p, (h - 1) * 4 + q + 1)
-      cumul += versetsParPage.get(p).length
+// ── Débuts des 480 huitièmes ──
+const huitiemes = []
+const deduits = []
+for (let juz = 1; juz <= 30; juz++) {
+  const idx = versets.map((v, i) => (v.juz === juz ? i : -1)).filter(i => i >= 0)
+  const debut = idx[0], fin = idx.at(-1) + 1
+  const fixes = [...new Set([debut, ...idx.filter(i => texte.get(`${versets[i].s}:${versets[i].a}`).includes(MARQUE))])].sort((a, b) => a - b)
+  const manquants = 16 - fixes.length
+  if (manquants < 0) { console.error(`juz ${juz} : ${fixes.length} divisions marquées (16 attendues)`); process.exit(1) }
+  let choisis = fixes
+  if (manquants > 0) {
+    const estFixe = new Set(fixes)
+    const candidats = idx.filter(i => versets[i].a === 1 && !estFixe.has(i))
+    const points = [...new Set([...fixes, ...candidats])].sort((a, b) => a - b)
+    const n = points.length
+    // cout[i][c] : découpe optimale de debut → points[i] utilisant c candidats (somme des carrés des longueurs)
+    const cout = Array.from({ length: n }, () => Array(manquants + 1).fill(Infinity))
+    const prec = Array.from({ length: n }, () => Array(manquants + 1).fill(null))
+    cout[0][0] = 0
+    for (let i = 1; i < n; i++) {
+      const cand = !estFixe.has(points[i])
+      for (let c = 0; c <= manquants; c++) {
+        const cc = cand ? c - 1 : c
+        if (cc < 0) continue
+        for (let p = i - 1; p >= 0; p--) {
+          const l = longueur(points[p], points[i])
+          if (cout[p][cc] + l * l < cout[i][c]) { cout[i][c] = cout[p][cc] + l * l; prec[i][c] = [p, cc] }
+          if (estFixe.has(points[p])) break // on ne saute jamais une division marquée
+        }
+      }
     }
+    const dernierFixe = fixes.at(-1)
+    let meilleur = null
+    for (let i = 0; i < n; i++) {
+      if (points[i] < dernierFixe || cout[i][manquants] === Infinity) continue
+      const l = longueur(points[i], fin)
+      if (!meilleur || cout[i][manquants] + l * l < meilleur[0]) meilleur = [cout[i][manquants] + l * l, i]
+    }
+    choisis = []
+    for (let i = meilleur[1], c = manquants; i !== null && i !== undefined;) {
+      choisis.unshift(points[i])
+      const p = prec[i][c]
+      if (!p) break
+      ;[i, c] = p
+    }
+    for (const i of choisis) if (!estFixe.has(i)) deduits.push(i)
   }
-  console.warn('⚠ Pas de numéro de rub dans la source : quarts approximés (4 blocs équilibrés par hizb).')
+  if (choisis.length !== 16) { console.error(`juz ${juz} : ${choisis.length} huitièmes reconstruits`); process.exit(1) }
+  huitiemes.push(...choisis)
 }
+
+// ── Page de début de chaque hizb / quart, puis hizb et quart de chaque page ──
+const pageDebut = i => versets[i].page
+const debutsQuart = Array.from({ length: 240 }, (_, q) => pageDebut(huitiemes[q * 2]))
+for (let q = 1; q < 240; q++) {
+  if (debutsQuart[q] <= debutsQuart[q - 1]) { console.error(`quarts ${q} et ${q + 1} commencent sur la même page`); process.exit(1) }
+}
+const quartDePage = p => { let q = 0; while (q + 1 < 240 && debutsQuart[q + 1] <= p) q++; return q + 1 }
 
 // ── Entrées page × sourate ──
-const noms = fs.existsSync(NOMS) ? JSON.parse(fs.readFileSync(NOMS, 'utf8')) : {}
+const parPage = new Map()
+for (const v of versets) {
+  if (!parPage.has(v.page)) parPage.set(v.page, new Map())
+  const m = parPage.get(v.page)
+  if (!m.has(v.s)) m.set(v.s, [])
+  m.get(v.s).push(v.a)
+}
 const mapping = []
 for (const p of pages) {
-  const parSourate = new Map()
-  for (const v of versetsParPage.get(p)) {
-    if (!parSourate.has(v.s)) parSourate.set(v.s, [])
-    parSourate.get(v.s).push(v.a)
-  }
-  for (const [s, ayats] of parSourate) {
-    const quartGlobal = quartPage.get(p)
+  const quartGlobal = quartDePage(p)
+  for (const [s, ayats] of parPage.get(p)) {
     mapping.push({
-      version, page: p, sourate_num: s, sourate_nom: noms[s] ?? `Sourate ${s}`,
-      hizb: hizbPage.get(p), quart: ((quartGlobal - 1) % 4) + 1, quart_global: quartGlobal,
+      version: 'warsh', page: p, sourate_num: s, sourate_nom: noms[s] ?? `Sourate ${s}`,
+      hizb: Math.ceil(quartGlobal / 4), quart: ((quartGlobal - 1) % 4) + 1, quart_global: quartGlobal,
       premier_verset: Math.min(...ayats), dernier_verset: Math.max(...ayats),
     })
   }
 }
 
 fs.writeFileSync(sortie, JSON.stringify(mapping, null, 1) + '\n')
-console.log(`✓ ${sortie} : ${mapping.length} entrées, ${pages.length} pages, ${versets.length} versets, 114 sourates, 60 hizbs`)
+const debutsDeduits = deduits.filter(i => huitiemes.indexOf(i) % 2 === 0)
+  .map(i => `Q${huitiemes.indexOf(i) / 2 + 1} = ${versets[i].s}:${versets[i].a} (p.${versets[i].page})`)
+console.log(`✓ ${path.relative(racine, sortie)} : ${mapping.length} entrées, ${pages.length} pages, ${versets.length} versets, 60 hizbs, 240 quarts`)
+console.log(`  ${huitiemes.length - deduits.length} huitièmes fixés (marque ۞ ou début de juz), ${deduits.length} déduits (début de sourate sans marque)`)
+console.log(`  débuts de quart déduits : ${debutsDeduits.join(', ')}`)
