@@ -1,8 +1,9 @@
-import { getPages, NB_PAGES } from './mapping'
+import { getPages, NB_PAGES, LIGNES_PAR_PAGE, lignesPages } from './mapping'
 import { aujourdhui } from './dates'
 
-// Durée moyenne de récitation d'une page (minutes)
+// Durée moyenne de récitation d'une page pleine (minutes), soit 6 s par ligne
 export const DUREE_PAGE = 1.5
+export const DUREE_LIGNE = DUREE_PAGE / LIGNES_PAR_PAGE
 
 // Durée de repli quand une révision n'a pas de pages stockées (anciennes données)
 const DUREE_UNITE = { page: DUREE_PAGE, quart: 4, hizb: 15 }
@@ -50,10 +51,34 @@ export function pagesRevision(rev) {
   }
 }
 
+// Durée d'un bloc de révision, calculée à la ligne.
+// En hizb, quart ou page, toutes les sourates des pages comptent (une page n'est jamais coupée).
+// En sourate, seules les lignes de la sourate du bloc comptent : sur une page partagée, la fin
+// de la sourate précédente et le début de la suivante sont révisés dans leur propre bloc.
+// Un bloc groupé couvre plusieurs sourates à partir de `valeur` ; une sourate qui ne fait que
+// commencer sur sa dernière page et continue après appartient au bloc suivant.
+export function dureeBloc(pages, unite, valeur, estGroupe = false, version = 'warsh') {
+  if (pages.length === 0) return 0
+  let garder = null
+  if (unite === 'sourate') {
+    if (!estGroupe) garder = s => s === valeur
+    else {
+      const derniere = Math.max(...pages)
+      garder = s => {
+        if (s === valeur) return true
+        if (s < valeur) return false
+        const ps = getPages('sourate', s, version)
+        return !(ps[0] === derniere && ps.at(-1) > derniere)
+      }
+    }
+  }
+  return lignesPages(pages, garder, version) * DUREE_LIGNE
+}
+
 export function tempsRevision(rev, unite, version = 'warsh') {
   const pages = pagesRevision(rev)
-  if (pages.length > 0) return pages.length * DUREE_PAGE
-  if (unite === 'sourate') return getPages('sourate', rev.valeur, version).length * DUREE_PAGE
+  if (pages.length > 0) return dureeBloc(pages, unite, rev.valeur, !!rev.chunk_est_groupe, version)
+  if (unite === 'sourate') return dureeBloc(getPages('sourate', rev.valeur, version), unite, rev.valeur, false, version)
   return DUREE_UNITE[unite] ?? 5
 }
 

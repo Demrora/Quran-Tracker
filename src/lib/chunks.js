@@ -2,23 +2,22 @@ import {
   getIndex, getPages, getValeurs, premierePage, nomSourate,
   souratesDesPages, enIntervalles, labelPages, valeurUnite
 } from './mapping'
-import { DUREE_PAGE } from './revision'
+import { dureeBloc } from './revision'
 
 // ─────────────────────────────────────────────
 // Découpage du corpus en « chunks » de révision adaptés au temps de session.
 //
-// Un chunk = { unite, valeur, pages, partiel, label, labelCourt, sourates, pagesLabel, estGroupe }
+// Un chunk = { unite, valeur, pages, partiel, label, labelCourt, sourates, pagesLabel, estGroupe, duree }
 //  - unite/valeur : l'unité d'origine (pour la répétition espacée)
 //  - pages        : pages effectives à réciter
 //  - partiel      : true si l'unité n'est pas entièrement dans le corpus
 //  - label        : affichage complet, ex. "Hizb 2–3" ou "Al-Kahf"
 //  - labelCourt   : pour le calendrier, ex. "H2–3"
+//  - duree        : minutes estimées, calculées à la ligne (voir dureeBloc)
 // ─────────────────────────────────────────────
 
 // Quand une unité dépasse le temps de session on descend d'un niveau
 const SOUS_UNITES = { sourate: 'hizb', hizb: 'quart', quart: 'page', page: null }
-
-const dureePages = pages => pages.length * DUREE_PAGE
 
 // Pages du corpus : une page compte dès qu'une de ses entrées (page × sourate) est mémorisée.
 // corpusRows = lignes de la table corpus { valeur: page, sourate_num }
@@ -105,6 +104,7 @@ function creerChunk(unite, valeur, pages, partiel, version) {
     sourates: souratesDesPages(pagesTriees, version),
     pagesLabel: labelPages(pagesTriees),
     estGroupe: false,
+    duree: dureeBloc(pagesTriees, unite, valeur, false, version),
   }
 }
 
@@ -120,6 +120,7 @@ function fusionnerChunks(chunks, version) {
     sourates: [...new Set(chunks.flatMap(c => c.sourates))],
     pagesLabel: labelPages(pages),
     estGroupe: true,
+    duree: dureeBloc(pages, chunks[0].unite, chunks[0].valeur, true, version),
   }
 }
 
@@ -149,7 +150,8 @@ export function genererChunks(unite, valeurs, pagesCorpus, tempsSession, version
   const chunks = []
   for (const { valeur, pages, partiel } of unitesBrutes) {
     const sousUnite = SOUS_UNITES[unite]
-    if (dureePages(pages) <= tempsSession || !sousUnite) {
+    const duree = p => dureeBloc(p, unite, valeur, false, version)
+    if (duree(pages) <= tempsSession || !sousUnite) {
       chunks.push(creerChunk(unite, valeur, pages, partiel, version))
       continue
     }
@@ -157,7 +159,7 @@ export function genererChunks(unite, valeurs, pagesCorpus, tempsSession, version
     let groupe = []
     for (const sv of valeursSurPages(sousUnite, pages, version)) {
       const pagesSv = getPages(sousUnite, sv, version).filter(p => pagesSet.has(p))
-      if (groupe.length === 0 || dureePages([...groupe, ...pagesSv]) <= tempsSession) {
+      if (groupe.length === 0 || duree([...groupe, ...pagesSv]) <= tempsSession) {
         groupe = [...groupe, ...pagesSv]
       } else {
         chunks.push(creerChunk(unite, valeur, groupe, partiel, version))
@@ -173,7 +175,7 @@ export function genererChunks(unite, valeurs, pagesCorpus, tempsSession, version
   let groupe = []
   let dureeGroupe = 0
   for (const chunk of chunks) {
-    const d = dureePages(chunk.pages)
+    const d = chunk.duree
     if (d < seuilPetit && (groupe.length === 0 || dureeGroupe + d <= tempsSession)) {
       groupe.push(chunk)
       dureeGroupe += d

@@ -21,9 +21,11 @@ récite avec un minuteur et suis ta régularité.
 
 - **Corpus mémorisé** : coche ce que tu connais par page, sourate, hizb ou quart. Les pages
   partagées entre deux sourates sont gérées et les unités partielles sont colorées selon leur avancement.
+  Les pourcentages sont calculés à la ligne : sur une page partagée, chaque sourate compte pour sa part.
 - **Carte du Coran** : un anneau des 60 hizbs montre d'un coup d'œil ce qui est mémorisé, avec le pourcentage global.
 - **Planning 30 jours** : selon ta fréquence (tous les jours, 2 ou 1 fois par semaine, jours au choix) et la durée
   de tes sessions, l'app découpe ton corpus en blocs dans l'ordre du Coran et les répartit en cycles.
+  La durée de chaque bloc est estimée à la ligne (6 s par ligne, 1 min 30 par page pleine).
   Si le temps ne suffit pas pour tout réviser une fois, elle te le dit.
 - **Session de révision** : le bloc à réciter, ses sourates et ses pages, les pages de chevauchement avant/après,
   un minuteur, puis ton ressenti (fluide, hésitant, erreurs, bloqué).
@@ -75,6 +77,7 @@ Les tables `utilisateur`, `corpus` et `revisions` doivent exister. Ensuite, dans
    et retire l'accès aux visiteurs non connectés.
 2. Si tu avais des données créées avant la connexion : crée ton compte dans l'app, puis exécute
    `supabase/migrations/002_rattacher_donnees.sql` en y mettant ton e-mail.
+   Exécute ensuite `003_mapping_warsh_qul.sql` pour compléter les pages cochées avant le passage au mapping Warsh.
 3. Dans Authentication → URL Configuration, mets l'adresse de ton app en *Site URL* et dans
    *Redirect URLs* (liens de confirmation et de mot de passe oublié).
 
@@ -85,20 +88,30 @@ Les tables `utilisateur`, `corpus` et `revisions` doivent exister. Ensuite, dans
 | `npm run dev` | serveur de développement |
 | `npm run build` | build de production dans `dist/` |
 | `npm run lint` | vérification ESLint |
-| `node scripts/import-qul.mjs fichier.json warsh` | régénère le mapping depuis QUL |
+| `node scripts/import-qul.mjs qul.json kfgqpc.json` | régénère le mapping Warsh |
 
 ## Données coraniques
 
-Le fichier `src/data/mapping_warsh.json` relie chaque page à ses sourates, son hizb et son quart.
-Il peut être régénéré depuis le [Quranic Universal Library](https://qul.tarteel.ai) de Tarteel :
+`src/data/mapping_warsh.json` relie chaque page du mushaf de Médine en lecture **Warsh**
+(604 pages) à ses sourates (avec le premier et le dernier verset), son hizb et son quart.
+Il est généré à partir de deux sources issues du Complexe du Roi Fahd (KFGQPC) :
 
-1. Télécharge « Quran Script (Warsh) – Ayah by Ayah » au format JSON
-   ([lien](https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah), compte gratuit requis).
-2. Lance `node scripts/import-qul.mjs chemin/vers/fichier.json warsh`. Le script vérifie
-   114 sourates, 60 hizbs et des pages contiguës avant d'écrire le fichier.
+| Source | Apporte |
+|---|---|
+| [QUL de Tarteel](https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah) — Quran Script (Warsh), JSON | les 6 214 versets et les marques ۞ des huitièmes de hizb |
+| [KFGQPC Warsh v10](https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/warsh/data/warshData_v10.json), JSON | la page, les lignes (15 par page) et le juz de chaque verset |
 
-> La version actuelle du mapping suit la pagination Hafs de Médine (604 pages) ; l'import QUL
-> la remplacera par la pagination Warsh.
+```bash
+node scripts/import-qul.mjs qpc-warsh-script-ayah.json warshData_v10.json
+```
+
+Le script vérifie que les deux sources concordent verset par verset, reconstruit les 480 huitièmes
+(16 par juz), en déduit les 240 quarts et les 60 hizbs, puis réécrit le mapping. Une page appartient
+au hizb et au quart qui ont commencé au plus tard sur elle.
+
+> Quand une division tombe au début d'une sourate, le texte ne porte pas de marque ۞ : le script la place
+> sur un début de sourate en équilibrant la longueur des huitièmes, et liste ces cas (36 sur 480,
+> surtout dans les juz 28 à 30).
 
 ## Structure
 
@@ -114,7 +127,7 @@ src/
     dates.js        dates locales
   components/     Carte du Coran, calendrier, paramétrage des révisions, UI partagée
   pages/          Connexion, Paramétrage, Révisions, Statistiques
-  data/           mapping Warsh et noms des sourates
+  data/           mapping Warsh (QUL + KFGQPC) et noms des sourates
 scripts/          import des données QUL
 supabase/         migrations SQL (RLS, rattachement des données)
 docs/captures/    captures d'écran du README
@@ -128,7 +141,7 @@ docs/captures/    captures d'écran du README
 
 ## Feuille de route
 
-Prochaines étapes : import des données Warsh depuis QUL, report d'une unité au lendemain,
+Prochaines étapes : report d'une unité au lendemain,
 historique des révisions, version Hafs, gamification. Détail dans
 [`quran-tracker-roadmap.md`](./quran-tracker-roadmap.md).
 

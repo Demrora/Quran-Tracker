@@ -1,12 +1,18 @@
 import mappingWarsh from '../data/mapping_warsh.json'
 
 // ─────────────────────────────────────────────
-// Le mapping est une liste d'entrées { page, sourate_num, sourate_nom, hizb, quart, quart_global }
-// (une entrée par couple page × sourate). On construit une fois pour toutes des index
+// Le mapping est une liste d'entrées { page, sourate_num, sourate_nom, hizb, quart, quart_global, lignes }
+// (une entrée par couple page × sourate ; `lignes` = lignes de versets de la sourate sur la page). On construit une fois pour toutes des index
 // pour éviter de refiltrer les ~620 entrées à chaque rendu.
 // ─────────────────────────────────────────────
 
 export const UNITES = ['page', 'sourate', 'hizb', 'quart']
+
+// Mushaf de Médine Warsh : 15 lignes par page
+export const LIGNES_PAR_PAGE = 15
+
+// Poids d'une entrée : ses lignes (une page entière si l'info manque)
+export const lignesEntree = e => e.lignes ?? LIGNES_PAR_PAGE
 
 const CLE_UNITE = { page: 'page', sourate: 'sourate_num', hizb: 'hizb', quart: 'quart_global' }
 
@@ -46,7 +52,7 @@ function construireIndex(mapping) {
 
 const INDEX = { warsh: construireIndex(mappingWarsh) }
 
-// Nombre de pages du mushaf (604 en pagination Médine Hafs, peut différer en Warsh)
+// Nombre de pages du mushaf (604 en Médine Warsh)
 export const NB_PAGES = INDEX.warsh.valeursPar.page.length
 
 // Toutes les fonctions acceptent `version` pour préparer Hafs (roadmap V2)
@@ -97,11 +103,32 @@ export function getHizbs() {
   return Array.from({ length: 60 }, (_, i) => i + 1)
 }
 
+// Lignes de versets sur des pages, éventuellement limitées aux sourates acceptées par `garderSourate(num, page)`
+export function lignesPages(pages, garderSourate = null, version = 'warsh') {
+  let total = 0
+  for (const p of pages) {
+    for (const e of getEntrees('page', p, version)) {
+      if (!garderSourate || garderSourate(e.sourate_num, p)) total += lignesEntree(e)
+    }
+  }
+  return total
+}
+
+// Part mémorisée, pondérée par les lignes : sur une page partagée, chaque sourate compte pour sa part.
 // corpus = Set de clés `${page}:${sourate_num}` (voir cleEntree)
 export function calculerPourcentage(entrees, corpusSet) {
-  if (entrees.length === 0) return 0
-  const validees = entrees.filter(e => corpusSet.has(cleEntree(e.page, e.sourate_num))).length
-  return Math.round((validees / entrees.length) * 100)
+  let total = 0, validees = 0
+  for (const e of entrees) {
+    const l = lignesEntree(e)
+    total += l
+    if (corpusSet.has(cleEntree(e.page, e.sourate_num))) validees += l
+  }
+  if (total === 0) return 0
+  const pct = Math.round((validees / total) * 100)
+  // jamais 100 % s'il manque une entrée, jamais 0 % s'il y en a une
+  if (pct === 100 && validees < total) return 99
+  if (pct === 0 && validees > 0) return 1
+  return pct
 }
 
 // Regroupe des nombres en intervalles consécutifs : [2,3,4,7,8] → [[2,4],[7,8]]
