@@ -13,7 +13,7 @@ const PAGES = Array.from({ length: NB_PAGES }, (_, i) => i + 1)
 const LABELS_QUART = ['¼', '½', '¾', '1']
 
 const UNITES = [
-  { val: 'page', label: 'Page', count: '604 pages', letter: 'P' },
+  { val: 'page', label: 'Page', count: `${NB_PAGES} pages`, letter: 'P' },
   { val: 'sourate', label: 'Sourate', count: '114 sourates', letter: 'S' },
   { val: 'hizb', label: 'Hizb', count: '60 hizbs', letter: 'H' },
   { val: 'quart', label: 'Quart', count: '240 quarts', letter: 'Q' },

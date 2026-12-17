@@ -30,6 +30,16 @@ src/
 supabase/migrations/  SQL à appliquer (RLS + user_id pour la V2)
 ```
 
+## Données coraniques (QUL / Tarteel)
+
+Le mapping page ↔ sourate ↔ hizb ↔ quart est généré depuis le
+[Quranic Universal Library](https://qul.tarteel.ai) de Tarteel :
+
+1. Télécharger « Quran Script (Warsh) – Ayah by Ayah » au format JSON
+   (https://qul.tarteel.ai/resources/quran-script/qpc-warsh-script-ayah, compte gratuit).
+2. `node scripts/import-qul.mjs chemin/vers/fichier.json warsh`
+   → réécrit `src/data/mapping_warsh.json` après contrôles (114 sourates, 60 hizbs, pages contiguës).
+
 ## Sécurité
 
 - Ne jamais commiter `.env` (il est dans `.gitignore`).

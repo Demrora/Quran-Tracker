@@ -7,7 +7,6 @@ import mappingWarsh from '../data/mapping_warsh.json'
 // ─────────────────────────────────────────────
 
 export const UNITES = ['page', 'sourate', 'hizb', 'quart']
-export const NB_PAGES = 604
 
 const CLE_UNITE = { page: 'page', sourate: 'sourate_num', hizb: 'hizb', quart: 'quart_global' }
 
@@ -46,6 +45,9 @@ function construireIndex(mapping) {
 }
 
 const INDEX = { warsh: construireIndex(mappingWarsh) }
+
+// Nombre de pages du mushaf (604 en pagination Médine Hafs, peut différer en Warsh)
+export const NB_PAGES = INDEX.warsh.valeursPar.page.length
 
 // Toutes les fonctions acceptent `version` pour préparer Hafs (roadmap V2)
 export function getIndex(version = 'warsh') {
