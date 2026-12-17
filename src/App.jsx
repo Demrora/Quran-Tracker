@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Link, useLocation } from 'react-router-dom'
 import { toutSupprimer } from './lib/db'
+import { useAuth, deconnexion } from './lib/auth'
+import Connexion from './pages/Connexion'
 import { Chargement } from './components/ui'
 
 // Chaque page est chargée à la demande (bundle initial plus léger)
@@ -15,7 +17,7 @@ const LIENS = [
 ]
 
 async function resetTotal() {
-  const saisie = prompt('Cette action efface définitivement ton corpus, tes révisions et tes paramètres.\nTape RESET pour confirmer.')
+  const saisie = prompt('Cette action efface définitivement TON corpus, TES révisions et TES paramètres.\nTape RESET pour confirmer.')
   if (saisie !== 'RESET') return
   try {
     await toutSupprimer()
@@ -25,8 +27,20 @@ async function resetTotal() {
   }
 }
 
+async function seDeconnecter() {
+  try {
+    await deconnexion()
+  } catch (e) {
+    alert(`Échec de la déconnexion : ${e.message}`)
+  }
+}
+
 function App() {
   const location = useLocation()
+  const { session, user, chargement, recuperation } = useAuth()
+
+  if (chargement) return <Chargement />
+  if (!session || recuperation) return <Connexion />
 
   return (
     <div style={{ position: 'relative', zIndex: 1 }}>
@@ -63,7 +77,13 @@ function App() {
           })}
         </div>
 
-        <button type="button" onClick={resetTotal} title="Tout effacer" className="bouton-reset" style={{
+        <span className="nav-email" title={user.email} style={{
+          fontSize: '11px', color: 'var(--text-dim)', maxWidth: '140px',
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginLeft: '8px'
+        }}>{user.email}</span>
+        <button type="button" onClick={seDeconnecter} className="bouton-nav">Sortir</button>
+
+        <button type="button" onClick={resetTotal} title="Effacer toutes mes données" className="bouton-reset" style={{
           padding: '6px 12px',
           background: 'rgba(183,28,28,0.15)',
           border: '1px solid rgba(183,28,28,0.25)',
@@ -77,7 +97,8 @@ function App() {
       </nav>
 
       <main style={{ maxWidth: '860px', margin: '0 auto', padding: '0 16px 80px', position: 'relative', zIndex: 1 }}>
-        <Suspense fallback={<Chargement />}>
+        {/* key : les pages repartent de zéro si un autre compte se connecte */}
+        <Suspense key={user.id} fallback={<Chargement />}>
           <Routes>
             <Route path="/" element={<Parametrage />} />
             <Route path="/revisions" element={<Revisions />} />

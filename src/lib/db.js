@@ -3,6 +3,10 @@ import { supabase } from './supabase'
 // ─────────────────────────────────────────────
 // Accès aux données : toutes les requêtes Supabase passent par ici.
 // Chaque fonction lève une erreur si Supabase en renvoie une.
+//
+// Isolation par compte : la RLS (supabase/migrations/001_auth_rls.sql) filtre
+// chaque requête sur auth.uid(), et la colonne user_id prend auth.uid() par défaut
+// à l'insertion. Les « delete … neq('id', 0) » n'effacent donc que tes propres lignes.
 // ─────────────────────────────────────────────
 
 function verifier({ data, error }) {

@@ -23,11 +23,12 @@ src/
     planning.js     planning 30 jours (jours de session, répartition en cycles)
     revision.js     répétition espacée, durées, chevauchement
     dates.js        dates locales YYYY-MM-DD
+    auth.js         connexion, inscription, mot de passe oublié
     db.js           toutes les requêtes Supabase
   components/     Carte du Coran, calendrier, paramétrage des révisions, UI partagée
-  pages/          Paramétrage, Révisions, Statistiques (chargées à la demande)
+  pages/          Connexion, Paramétrage, Révisions, Statistiques
   data/           mapping_warsh.json
-supabase/migrations/  SQL à appliquer (RLS + user_id pour la V2)
+supabase/migrations/  SQL à appliquer (RLS, rattachement des données)
 ```
 
 ## Données coraniques (QUL / Tarteel)
@@ -40,11 +41,19 @@ Le mapping page ↔ sourate ↔ hizb ↔ quart est généré depuis le
 2. `node scripts/import-qul.mjs chemin/vers/fichier.json warsh`
    → réécrit `src/data/mapping_warsh.json` après contrôles (114 sourates, 60 hizbs, pages contiguës).
 
-## Sécurité
+## Comptes et sécurité
 
-- Ne jamais commiter `.env` (il est dans `.gitignore`).
-- La clé `anon` est publique par nature : la protection des données repose sur la
-  Row Level Security de Supabase → voir `supabase/migrations/001_auth_rls.sql`
-  (à appliquer avec l'authentification, roadmap V2).
+Chaque personne se connecte (e-mail + mot de passe, Supabase Auth) et ne voit que ses données :
+la Row Level Security filtre chaque requête sur `auth.uid()`.
+
+Mise en place (Supabase → SQL Editor) :
+1. `supabase/migrations/001_auth_rls.sql` : colonne `user_id`, RLS, accès anonyme retiré.
+2. Créer son compte dans l'app, puis `supabase/migrations/002_rattacher_donnees.sql`
+   (en y mettant son e-mail) pour récupérer les données créées avant la connexion.
+
+Dans Supabase → Authentication → URL Configuration, mettre l'adresse de l'app (Vercel)
+en Site URL et dans Redirect URLs, pour les liens de confirmation et de mot de passe oublié.
+
+Ne jamais commiter `.env` (il est dans `.gitignore`).
 
 Roadmap : [`quran-tracker-roadmap.md`](./quran-tracker-roadmap.md)

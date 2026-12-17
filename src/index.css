@@ -106,3 +106,37 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .card { padding: 18px; }
   .section-title { font-size: 24px; }
 }
+
+/* ── Connexion ── */
+
+.connexion { max-width: 420px; margin: 8vh auto 0; padding: 0 16px; position: relative; z-index: 1; }
+.connexion-logo { text-align: center; margin-bottom: 24px; }
+.champ { display: block; margin-bottom: 16px; }
+.champ span { display: block; font-size: 13px; font-weight: 600; color: var(--text-mid); margin-bottom: 6px; }
+.champ input {
+  width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 12px; font: inherit; font-size: 16px;
+  border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: var(--text);
+}
+.champ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: transparent; }
+.bouton-principal {
+  width: 100%; min-height: 48px; margin-top: 6px; border: none; border-radius: 50px; cursor: pointer;
+  background: linear-gradient(135deg, #c9a84c, #a07830); color: #071a0e; font-size: 15px; font-weight: 700;
+}
+.bouton-principal:disabled { opacity: 0.6; cursor: default; }
+.connexion-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 18px; }
+.connexion-liens button {
+  background: none; border: none; color: var(--gold); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 4px;
+}
+.message-info {
+  margin: 16px 0; padding: 14px 16px; border-radius: 12px; font-size: 13px; line-height: 1.5;
+  background: rgba(45,138,78,0.15); border: 1px solid rgba(61,184,106,0.3); color: #a8f0c0;
+}
+.bouton-nav {
+  padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+  text-transform: uppercase; cursor: pointer;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--text-dim);
+}
+@media (max-width: 640px) {
+  .bouton-nav { padding: 5px 7px; font-size: 10px; }
+  .nav-email { display: none; }
+}
