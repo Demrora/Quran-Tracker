@@ -24,6 +24,8 @@ function traduire(message = '') {
   if (m.includes('signups not allowed')) return 'Les inscriptions sont fermées sur cette application.'
   if (m.includes('unable to validate email')) return 'Adresse e-mail invalide.'
   if (m.includes('link is invalid or has expired')) return 'Ce lien a expiré ou a déjà servi : demandes-en un nouveau.'
+  if (m.includes('code verifier') || m.includes('code_verifier')) return 'Lien ouvert sur un autre appareil. Confirmation d’inscription : ton adresse est confirmée, connecte-toi. Mot de passe oublié : ouvre le lien sur l’appareil où tu l’as demandé.'
+  if (m.includes('invalid flow state') || m.includes('flow state')) return 'Ce lien a expiré ou a déjà servi : demandes-en un nouveau.'
   return message || 'Une erreur est survenue.'
 }
 
@@ -57,21 +59,30 @@ export async function supprimerCompte() {
   await supabase.auth.signOut({ scope: 'local' })
 }
 
-// Ouvre une session à partir d'un lien d'e-mail reçu par l'appli iOS
-// (ex. com.demrora.qurantracker://auth#access_token=…&refresh_token=…&type=recovery).
-// Renvoie le type de lien (« recovery », « signup »…) ou null si l'URL n'est pas un lien de connexion.
+// Traite le retour d'un lien d'e-mail (site : https://…/?code=… ; appli iOS : com.demrora.qurantracker://auth?code=…).
+// Seul un code PKCE est accepté : il n'ouvre une session que si cet appareil a lui-même demandé le lien.
+// Un lien qui contient directement des jetons (#access_token=…) est refusé : il pourrait venir d'un tiers.
+// Renvoie 'recovery' (mot de passe oublié), 'connexion', ou null si l'URL n'est pas un lien de connexion.
 export async function ouvrirLienAuth(url) {
   const u = new URL(url)
   const params = new URLSearchParams(u.hash.slice(1))
   for (const [k, v] of new URLSearchParams(u.search)) params.set(k, v)
   if (params.get('error_description')) throw new Error(traduire(params.get('error_description')))
-  if (params.get('code')) {
-    await appel(supabase.auth.exchangeCodeForSession(params.get('code')))
-    return params.get('type') ?? 'code'
-  }
-  const access_token = params.get('access_token')
-  const refresh_token = params.get('refresh_token')
-  if (!access_token || !refresh_token) return null
-  await appel(supabase.auth.setSession({ access_token, refresh_token }))
-  return params.get('type')
+  if (params.has('access_token')) throw new Error('Lien refusé : demande un nouveau lien depuis l’appli.')
+  const code = params.get('code')
+  if (!code) return null
+  const data = await appel(supabase.auth.exchangeCodeForSession(code))
+  return data.redirectType === 'PASSWORD_RECOVERY' ? 'recovery' : 'connexion'
+}
+
+// Le paramètre ?code=… est retiré de l'adresse une fois utilisé (il ne sert qu'une fois)
+export function lienAuthDansAdresse() {
+  const u = new URL(window.location.href)
+  const lien = u.searchParams.has('code') || u.searchParams.has('error_description') || u.hash.includes('access_token')
+  if (!lien) return null
+  const complet = u.toString()
+  for (const k of ['code', 'error', 'error_code', 'error_description']) u.searchParams.delete(k)
+  u.hash = ''
+  window.history.replaceState(window.history.state, '', u.toString())
+  return complet
 }

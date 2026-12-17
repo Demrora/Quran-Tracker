@@ -28,7 +28,7 @@ Ce que l'appli iOS ajoute au site :
 
 ## 2. Préparer Supabase (une seule fois)
 
-1. **SQL Editor** : exécute `supabase/migrations/004_suppression_compte.sql` (après 001 à 003).
+1. **SQL Editor** : exécute `004_suppression_compte.sql` puis `005_controles_et_quotas.sql` (après 001 à 003).
 2. **Authentication → URL Configuration → Redirect URLs** : ajoute `com.demrora.qurantracker://auth`.
    Sans cette ligne, les liens d'e-mail ouverts depuis l'iPhone renvoient vers le site au lieu de l'appli.
 

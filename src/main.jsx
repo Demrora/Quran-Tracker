@@ -5,6 +5,7 @@ import App from './App.jsx'
 import { AuthProvider } from './components/AuthProvider'
 import { configurationOk } from './lib/supabase'
 import ConfigurationManquante from './components/ConfigurationManquante'
+import './polices'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(
